@@ -877,7 +877,8 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 :is(#pr,#pv,#pv2) .inv .ico{display:flex;gap:12px;align-items:center}
 :is(#pr,#pv,#pv2) .inv .ilogo{max-height:64px;max-width:120px;object-fit:contain}
 :is(#pr,#pv,#pv2) .inv .icn{font-size:22px;font-weight:700;letter-spacing:.3px}
-:is(#pr,#pv,#pv2) .inv .itag{font-size:10px;margin-top:2px}
+:is(#pr,#pv,#pv2) .inv .itag{font-size:10px;margin-top:2px;white-space:nowrap}
+@media(max-width:420px){:is(#pr,#pv,#pv2) .inv .itag{white-space:normal}}
 :is(#pr,#pv,#pv2) .inv .itt{text-align:right}
 :is(#pr,#pv,#pv2) .inv .ititle{font-size:28px;font-weight:700;letter-spacing:3px}
 :is(#pr,#pv,#pv2) .inv .ist{display:inline-block;margin-top:0;padding:2px 14px;border:1.5px solid #000;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:1px}
@@ -887,7 +888,8 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 :is(#pr,#pv,#pv2) .inv .ipn{font-size:15px;font-weight:700}
 :is(#pr,#pv,#pv2) .inv table{width:100%;border-collapse:collapse;margin:0}
 :is(#pr,#pv,#pv2) .inv .ilb .ipn{font-size:15px;font-weight:700;text-transform:none;letter-spacing:0}
-:is(#pr,#pv,#pv2) .inv .ino{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:6px;font-size:13px}
+:is(#pr,#pv,#pv2) .inv .ino{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:12px;margin:0 0 10px;font-size:13px}
+:is(#pr,#pv,#pv2) .inv .ino>*{white-space:nowrap;flex:none}
 :is(#pr,#pv,#pv2) .inv .ino span:first-child{font-weight:700}
 :is(#pr,#pv,#pv2) .inv .ino b{font-weight:600}
 :is(#pr,#pv,#pv2) .inv .imeta{justify-content:space-between}
@@ -1316,11 +1318,11 @@ const totsHTML=(b,t,always)=>
 /* ═══ INVOICE DOCUMENT (screen preview + print + PDF share the same markup) ═══ */
 function docHTML(b,full){
   const T=TYPES[b.type]||TYPES.customer,t=calc(b),s=stOf(b,t);
-  const contact=[CO_ADDR,CO_TRN&&'NTN NO: '+CO_TRN].filter(Boolean).map(esc).join('<br>');
+  const contact=[CO_ADDR,CO_TRN&&'NTN NO: '+CO_TRN].filter(Boolean).map(x=>esc(x).replace(/,\s*(Nishtar\s+Road)/i,',<br>$1')).join('<br>');
   const ft=[[CO_PHONE&&'Ph: '+CO_PHONE,CO_EMAIL&&'Email: '+CO_EMAIL].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>');
   return `<div class="inv"><div class="ihd"><div class="ico">${CO_LOGO?`<img class="ilogo" src="${esc(CO_LOGO)}" alt="">`:''}<div><div class="icn">${esc(CO)}</div>${CO_TAG?`<div class="itag">${esc(CO_TAG)}</div>`:''}${contact?`<div class="itag">${contact}</div>`:''}</div></div>
-  <div class="itt"><div class="ititle">${T.title}</div><div class="ino"><span>${b.type==='vendor'?'Bill No':'Invoice No'}</span><b>${esc(b.no)}</b><span class="ist">${s[1].toUpperCase()}</span></div></div></div>
-  <div class="ibody">${CO_LOGO?`<img class="iwm" src="${esc(CO_LOGO)}" alt="">`:''}<div class="imeta"><div class="ibox"><div class="ilb"><span>${T.to} ·</span><span class="ipn">${esc(b.party||'—')}</span></div>${b.contact?`<div class="ct">${esc(b.contact)}</div>`:''}${optOf(b).map(o=>`<div><b>${o[0]}:</b> ${esc(o[1])}</div>`).join('')}</div>
+  <div class="itt"><div class="ititle">${T.title}</div></div></div>
+  <div class="ibody">${CO_LOGO?`<img class="iwm" src="${esc(CO_LOGO)}" alt="">`:''}<div class="ino"><span>${b.type==='vendor'?'Bill No':'Invoice No'}</span><b>${esc(b.no)}</b><span class="ist">${s[1].toUpperCase()}</span></div><div class="imeta"><div class="ibox"><div class="ilb"><span>${T.to} ·</span><span class="ipn">${esc(b.party||'—')}</span></div>${b.contact?`<div class="ct">${esc(b.contact)}</div>`:''}${optOf(b).map(o=>`<div><b>${o[0]}:</b> ${esc(o[1])}</div>`).join('')}</div>
   <div class="ibox"><table class="mt"><tr><td>Date</td><td>${esc(b.date)}</td></tr>${b.ref?`<tr><td>MR No</td><td>${esc(b.ref)}</td></tr>`:''}</table></div></div>
   <table class="it"><thead><tr><th style="width:32px">#</th><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${
     b.lines.length?b.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.item)}</td><td class="n">${l.qty}</td><td class="n">${money(l.rate)}</td><td class="n">${money(r2(l.qty*l.rate))}</td></tr>`).join(''):'<tr><td>1</td><td>&nbsp;</td><td class="n"></td><td class="n"></td><td class="n"></td></tr>'}</tbody></table>
@@ -1339,7 +1341,7 @@ function printBill(b,w){
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc((b.type==='vendor'?'Bill ':'Invoice ')+b.no)+'</title><style>'+css+
   '@page{size:A4;margin:8mm}html,body{margin:0;height:auto;background:#fff}#pr{display:block}'+
   '@media screen{#pr{max-width:794px;margin:0 auto;padding:12px}.pbtn{display:block;margin:12px auto;padding:10px 22px;font:600 15px Arial,sans-serif;border:0;border-radius:8px;background:#0550ae;color:#fff!important}}'+
-  '@media screen and (max-width:700px){#pr .inv .ihd,#pr .inv .ibot,#pr .inv .imeta{flex-direction:column!important}#pr .inv .tot{width:100%!important}#pr .inv .itt{text-align:left!important}#pr .inv .ino{justify-content:flex-start!important}#pr .inv .imeta .ibox{flex:none!important}}'+
+  '@media screen and (max-width:700px){#pr .inv .ihd,#pr .inv .ibot,#pr .inv .imeta{flex-direction:column!important}#pr .inv .tot{width:100%!important}#pr .inv .itt{text-align:left!important}#pr .inv .imeta .ibox{flex:none!important}}'+
   '@media print{.pbtn{display:none!important}}</style></head><body>'+
   '<button class="pbtn" onclick="window.print()">Print / Save as PDF</button><div id="pr">'+html+'</div>'+
   '<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>');
