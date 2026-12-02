@@ -889,6 +889,8 @@ select.date-input option{background:var(--surface2);color:var(--text);}
     <div class="fg">
       <div class="fi st"><i class="ti ti-building-store fic"></i><select id="f-store" title="Store" aria-label="Store"></select></div>
       <div class="fi"><i class="ti fic" id="f-plbl"></i><div class="cb" id="f-pcb"></div></div>
+      <div class="fi" id="f-od" style="display:none"><i class="ti ti-stethoscope fic"></i><div class="cb" id="f-odcb"></div></div>
+      <div class="fi" id="f-oh" style="display:none"><i class="ti ti-building-hospital fic"></i><div class="cb" id="f-ohcb"></div></div>
       <div class="fi"><i class="ti ti-notes fic"></i><input id="f-note" placeholder="Note…" title="Reference / Note" aria-label="Reference / Note" autocomplete="off"/></div>
     </div>
     <div class="pick">
@@ -943,7 +945,7 @@ const tsId=t=>{const d=new Date(t);return''+d.getFullYear()+p2(d.getMonth()+1)+p
 const session=AP2Api.session,post=AP2Api.post,errText=m=>AP2Api.errText(m);
 
 /* ═══ STATE ═══ */
-let items=[],domains=[],inames=[],msources=[],stores=[],parties=[],types=[],suppliers=[],supplierKind='Supplier',pendingSup=[];     // from the cache
+let items=[],domains=[],inames=[],msources=[],stores=[],parties=[],types=[],suppliers=[],supplierKind='Supplier',pendingSup=[],pendingPar=[];     // from the cache
 let srvOrders=rd(OK,[]),orders=[],ordersLoaded=false;
 /* Orders saved on this device but not in the sheet yet (same idea as Receipts): they show at once — in the list and in Stock — and are posted in the background.
    orders = sheet orders + these. Network trouble keeps them here and retries; only a refusal from the server takes the row back. */
@@ -970,6 +972,31 @@ let tab='out',formType='out',draft=null,pcomb=null,picked=new Set(),busy=false,l
 const ELIGIBLE='customer';
 const ICONS={customer:'ti-user',vendor:'ti-truck-delivery',hospital:'ti-building-hospital',doctor:'ti-stethoscope',department:'ti-building'};
 const typeIcon=k=>ICONS[k]||'ti-tag';
+/* ═══ Bill to · Doctor · Hospital · MR No — same rules as mBill. No new fields: everything is kept in the existing Note ═══
+   Outgoing note = "MR: 12345 | Hospital: Name | Doctor: Name"  (only the parts that were filled, always in this order, joined with " | ")
+   Old / free-text notes (and Returned, Claim/Damaged) are left alone and still read as before. */
+const DR=/doctor|\bdr\b|physician|surgeon/i,HP=/hospital|clinic|medical\s*cent|health\s*care/i;
+const BILLTO=['doctor','hospital','customer'];
+const BT={doctor:{l:'Doctor',i:'ti-stethoscope'},hospital:{l:'Hospital',i:'ti-building-hospital'},customer:{l:'Customer',i:'ti-user'}};
+const btOf=lbl=>DR.test(lbl||'')?'doctor':/^customer$/i.test(String(lbl||'').trim())?'customer':'hospital';   // stored party type → Bill to
+const typeLabel=k=>(types.find(t=>t.k===k)||{}).l||cap(k||'');
+const NSEP=' | ',nclean=v=>String(v==null?'':v).replace(/\s*\|\s*/g,'/').replace(/\s+/g,' ').trim();
+const noteBuild=(mr,h,d)=>[[mr,'MR'],[h,'Hospital'],[d,'Doctor']].map(([v,k])=>nclean(v)?k+': '+nclean(v):'').filter(Boolean).join(NSEP);
+function noteParse(n){const r={mr:'',h:'',d:'',ok:false},free=[];
+  String(n||'').split('|').map(x=>x.trim()).filter(Boolean).forEach(x=>{
+    const m=/^(MR(?:\s*No\.?)?|Hospital|Doctor)\s*:\s*(.*)$/i.exec(x);
+    if(!m){free.push(x);return;}
+    const k=m[1].toLowerCase();r.ok=true;if(k.startsWith('mr'))r.mr=m[2].trim();else if(k==='hospital')r.h=m[2].trim();else r.d=m[2].trim();});
+  if(!r.mr&&free.length)r.mr=free.join(NSEP);          // old free-text note → shown as MR No, like the invoice always did
+  return r;}
+/* Name lists per Bill to: Doctor → Doctor list · Hospital → hospital (non-doctor) list · Customer → Supplier list */
+function partyList(t){
+  if(t==='customer')return suppliers.map(x=>({text:x.name,sid:x.sid,type:'supplier'}));
+  const isD=p=>DR.test(p.type);
+  let L=t==='doctor'?parties.filter(isD):parties.filter(p=>!isD(p)&&HP.test(p.type));
+  if(t!=='doctor'&&!L.length)L=parties.filter(p=>!isD(p));          // no type named "hospital" in Master → every non-doctor party
+  return [...new Map(L.map(p=>[norm(p.name),{text:p.name,sid:p.sid,type:p.type}])).values()].sort((a,b)=>a.text.localeCompare(b.text));
+}
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const IGN=/^(item\s*names?|item\s*lists?|item\s*categor(y|ies)|stores?(\s*branch)?|medical\s*domains?|material\s*sources?|specs)$/i;
 function applyRows(rows){
@@ -993,7 +1020,7 @@ function applyRows(rows){
     if(!t)T.set(k,{k,l:cap(kind)});else if(/^[a-z]/.test(t.l)&&/^[A-Z]/.test(kind))t.l=kind;
     pa.push({sid:id,name:a,type:k});
   });
-  items=it;domains=dm;inames=nm;msources=ms;stores=st;parties=pa;pendingSup=pendingSup.filter(p=>!su.some(x=>norm(x.name)===norm(p.name)));su.push(...pendingSup);   /* a supplier just added here stays listed until the cache shows it */
+  items=it;domains=dm;inames=nm;msources=ms;stores=st;pendingPar=pendingPar.filter(p=>!pa.some(x=>x.type===p.type&&norm(x.name)===norm(p.name)));pa.push(...pendingPar);parties=pa;pendingSup=pendingSup.filter(p=>!su.some(x=>norm(x.name)===norm(p.name)));su.push(...pendingSup);   /* a supplier just added here stays listed until the cache shows it */
   suppliers=su.sort((x,y)=>x.name.localeCompare(y.name));types=[...T.values()].sort((a,b)=>a.l.localeCompare(b.l));
 }
 const cache=AP2Cache.create({
@@ -1157,7 +1184,8 @@ function fillO(o){
     +c('Date',esc(fmtO(o.date)))
     +c('Store',esc(o.storeName||o.storeId))
     +c(out?'Name':'Supplier',esc(o.party||'—')+(out&&o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''))
-    +(o.note?c('Note / Reference',esc(o.note),1):'')
+    +(()=>{const p=out?noteParse(o.note):null;if(!p||!p.ok)return o.note?c('Note / Reference',esc(o.note),1):'';
+      return(p.mr?c('MR No',esc(p.mr)):'')+(p.d?c('Doctor',esc(p.d)):'')+(p.h?c('Hospital',esc(p.h)):'');})()
     +((o.ts||o.by)?c('Updated',esc([o.ts,o.by].filter(Boolean).join(' · ')),1):'')
     +'</div><div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th>Medical Domain</th><th class="n">Qty</th></tr></thead><tbody>'
     +o.lines.map((l,i)=>`<tr><td class="num">${i+1}</td><td class="cell-item"><b>${esc(l.label)}</b></td><td class="ms-dm">${esc(l.domain)}</td><td class="n">${l.qty}</td></tr>`).join('')
@@ -1424,11 +1452,10 @@ function openForm(t,id){
   formType=o?o.type:t;
   picked=new Set();
   if(o){
-    const pk=norm(o.partyType);
-    draft={id:o.id,no:o.no,ptype:o.type==='out'?pk:'',ptypeLabel:o.type==='out'?o.partyType:'',party:(o.party?{text:o.party,sid:o.partyId,type:pk}:null),lines:o.lines.map(l=>({...l,orig:l.qty,mode:null,pick:false})),storeName:o.storeName,src:o};
+    const pk=norm(o.partyType),pn=o.type==='out'?noteParse(o.note):null;
+    draft={id:o.id,no:o.no,ptype:o.type==='out'?btOf(o.partyType):'',ptypeLabel:o.type==='out'?o.partyType:'',optD:pn&&pn.d?{text:pn.d}:null,optH:pn&&pn.h?{text:pn.h}:null,party:(o.party?{text:o.party,sid:o.partyId,type:pk}:null),lines:o.lines.map(l=>({...l,orig:l.qty,mode:null,pick:false})),storeName:o.storeName,src:o};
   }else{
-    const dflt=types.some(x=>x.k===lastPType)?lastPType:(types.length===1?types[0].k:'');
-    draft={id:null,no:'',ptype:dflt,ptypeLabel:'',party:null,lines:[],storeName:''};
+    draft={id:null,no:'',ptype:'',ptypeLabel:'',optD:null,optH:null,party:null,lines:[],storeName:''};      // Bill to is chosen first (as in mBill)
   }
   const out=formType==='out',edit=!!o;
   $('m-ico').className='ti '+(out?'ti-arrow-up-right':'ti-arrow-down-left');
@@ -1441,12 +1468,14 @@ function openForm(t,id){
   $('f-store').value=o?o.storeId:opts[0].id;
   $('f-store').onchange=renderLines;
   $('f-date').value=o?o.date:todayStr();$('f-today').checked=!o||o.date===todayStr();syncToday();
-  $('f-note').value=o?o.note:'';
+  {const ph=out?'MR No.':'Note…';$('f-note').placeholder=ph;$('f-note').title=$('f-note').ariaLabel=out?'MR No.':'Reference / Note';
+   $('f-note').value=o?(out?noteParse(o.note).mr:o.note):'';}
   $('f-search').value='';resetFilters();setSearch(false,false);
   drawPartyBlock();
   $('ov').querySelector('.om').classList.toggle('locked',edit);
   ['f-store','f-date','f-today','f-note'].forEach(id=>$(id).disabled=edit);
   if(pcomb&&pcomb.input)pcomb.input.disabled=edit||(out&&!draft.ptype);
+  if(edit)[ocD,ocH].forEach(c=>{if(c&&c.input)c.input.disabled=true;});
   renderLines();mountOv();if(draft.lines.length)setMode('lines');else showDD();updPick();
   $('f-types').dataset.sig=types.map(t=>t.k).join('|');
   pullLatest(true);
@@ -1456,23 +1485,56 @@ function closeForm(){$('ov').classList.remove('open');draft=null;}
 /* OUTGOING: Type chips → Name drop-down (changing the Type clears the Name).
    INCOMING: Supplier drop-down (Specs Settings → Supplier) with "add as new". */
 function drawChips(){
-  const d=draft,TL=(!d.ptype||types.some(t=>t.k===d.ptype))?types:types.concat({k:d.ptype,l:d.ptypeLabel||d.ptype});
-  $('f-types').innerHTML=TL.length?TL.map(t=>`<button type="button" class="chip${d.ptype===t.k?' on':''}" data-v="${esc(t.k)}" title="${esc(t.l)}" aria-label="${esc(t.l)}"><i class="ti ${typeIcon(t.k)}"></i>${esc(t.l)}</button>`).join('')
-    :'<span class="dim" style="font-size:12px">No customers yet.</span>';
+  const d=draft;
+  $('f-types').title='Bill to';
+  $('f-types').innerHTML=BILLTO.map(k=>`<button type="button" class="chip${d.ptype===k?' on':''}" data-v="${k}" title="Bill to ${BT[k].l}" aria-label="Bill to ${BT[k].l}"><i class="ti ${BT[k].i}"></i>${BT[k].l}</button>`).join('');
+}
+/* a new Doctor / Hospital → written to Specs Settings like Master does: Specs = the Doctor / Hospital type, Item = name, Description = Customer */
+async function addParty(kind,name){
+  name=nclean(name);if(!name)return null;
+  const L=types.filter(t=>kind==='doctor'?DR.test(t.k):!DR.test(t.k));
+  let label;if(kind==='doctor')label=L.length?L[0].l:'Doctor';else{const H=L.filter(t=>HP.test(t.k)),C=H.length?H:L;label=C.length?C[0].l:'Hospital';}
+  const tk=norm(label),ex=parties.find(p=>p.type===tk&&norm(p.name)===norm(name));
+  if(ex){showToast(name+' already exists in '+label,'error');return null;}
+  const id=tsId(Date.now());
+  try{
+    const j=await post('addSpecsSetting',{rows:[{id,specs:label,item:name,description:'Customer',status:'Active'}]});
+    const a=(j&&j.added&&j.added[0])||{},sid=String(a.id||id);
+    parties.push({sid,name,type:tk});pendingPar.push({sid,name,type:tk});
+    try{if(cache.requestRefresh)cache.requestRefresh(true);}catch(e){}
+    showToast('Added under '+label,'success');
+    return{text:name,sid,type:tk};
+  }catch(e){showToast(label+' not added: '+errText(e.message),'error');return null;}
+}
+const addFor=(k,n)=>k==='customer'?addSupplier(n):addParty(k,n);
+/* optional Doctor / Hospital (mBill): Doctor bill → Hospital · Hospital bill → Doctor · Customer bill → both · nothing chosen yet → Hospital greyed out */
+let ocD=null,ocH=null;
+function drawOpt(){
+  const d=draft,out=formType==='out',t=d.ptype;
+  const showD=out&&(t==='hospital'||t==='customer'),showH=out&&(!t||t==='doctor'||t==='customer');
+  $('f-od').style.display=showD?'':'none';$('f-oh').style.display=showH?'':'none';
+  const mk=(k,host)=>{const kind=k==='D'?'doctor':'hospital',L=BT[kind].l;
+    const c=combo($(host),{ph:(k==='H'&&!t)?'Optional — select Bill to first':L+' (optional)',empty:'No '+kind+'s yet — type a name to add one',addLabel:kind,onOpen:()=>pullLatest(),
+      list:()=>partyList(kind),add:n=>addParty(kind,n),onPick:p=>{d['opt'+k]=p;}});
+    if(d['opt'+k])c.set(d['opt'+k]);
+    c.input.disabled=!!d.id||!out||(k==='H'&&!t);c.input.setAttribute('aria-label',L+' (optional)');return c;};
+  ocD=mk('D','f-odcb');ocH=mk('H','f-ohcb');
 }
 function drawPartyBlock(){
   const d=draft,out=formType==='out';
   $('f-types').classList.remove('bad');$('f-pcb').classList.remove('bad');
   const pi=$('f-plbl');pi.className='ti fic '+(out?'ti-user':'ti-truck-delivery');pi.title=out?'Name':'Supplier';
   if(out)drawChips();
-  pcomb=combo($('f-pcb'),out?{ph:d.ptype?'Search name…':'Choose a Type first',onOpen:()=>pullLatest(),
-      list:()=>d.ptype?parties.filter(p=>p.type===d.ptype).map(p=>({text:p.name,sid:p.sid,type:p.type})):[],
+  pcomb=combo($('f-pcb'),out?{ph:d.ptype?'Select or type '+BT[d.ptype].l.toLowerCase()+' name…':'Select Bill to first…',onOpen:()=>pullLatest(),
+      empty:'No names yet — type a name to add one',addLabel:d.ptype||'name',
+      list:()=>d.ptype?partyList(d.ptype):[],add:n=>addFor(d.ptype,n),
       onPick:p=>{d.party=p;$('f-pcb').classList.remove('bad');}}
     :{ph:'Search or add supplier…',empty:'No suppliers yet — type a name to add one',addLabel:'supplier',onOpen:()=>pullLatest(),
       list:()=>suppliers.map(x=>({text:x.name,sid:x.sid,type:'supplier'})),add:addSupplier,
       onPick:p=>{d.party=p;$('f-pcb').classList.remove('bad');}});
   if(d.party)pcomb.set(d.party);
   pcomb.input.disabled=out&&!d.ptype;pcomb.input.setAttribute('aria-label',out?'Name':'Supplier');
+  drawOpt();
 }
 /* the cache changed while the window is open → refresh Store list, Type chips and any open drop-down (nothing typed or selected is lost) */
 function refreshOpenForm(changed){
@@ -1486,11 +1548,13 @@ function refreshOpenForm(changed){
   if(formType==='out'&&$('f-types').dataset.sig!==types.map(t=>t.k).join('|')){drawChips();}
   $('f-types').dataset.sig=types.map(t=>t.k).join('|');
   if(pcomb&&pcomb.redraw)pcomb.redraw();
+  [ocD,ocH].forEach(c=>{if(c&&c.redraw)c.redraw();});
   if($('panel').classList.contains('pick'))showDD();
   if(changed)showToast('Lists updated','success');
 }
 $('f-types').onclick=e=>{const b=e.target.closest('.chip');if(!b||!draft)return;
-  draft.ptype=b.dataset.v;draft.ptypeLabel='';draft.party=null;lastPType=draft.ptype;drawPartyBlock();pcomb.focus();};
+  if(b.dataset.v!==draft.ptype){draft.party=null;draft.optD=null;draft.optH=null;}
+  draft.ptype=b.dataset.v;draft.ptypeLabel='';lastPType=draft.ptype;drawPartyBlock();pcomb.focus();};
 
 /* multi-select item picker */
 function setMode(m){
@@ -1630,16 +1694,16 @@ function saveOrder(){
   if(draft.id)return saveEdit();
   const d=draft,out=formType==='out',storeId=$('f-store').value,date=$('f-date').value;
   if(!storeId||!date)return showToast('Store and date are required','error');
-  if(out&&!d.ptype){$('f-types').classList.add('bad');return showToast('Choose a Type','error');}
-  if(!d.party){$('f-pcb').classList.add('bad');return showToast(out?'Choose a name':'Choose or add a supplier','error');}
+  if(out&&!d.ptype){$('f-types').classList.add('bad');return showToast('Select Bill to first — Doctor, Hospital or Customer','error');}
+  if(!d.party){$('f-pcb').classList.add('bad');return showToast(out?'Choose or type the '+BT[d.ptype].l.toLowerCase()+' name':'Choose or add a supplier','error');}
   if(!d.lines.length)return showToast('Add at least one item','error');
   if(d.lines.some(l=>!(l.qty>0)))return showToast('Every quantity must be 1 or more','error');
   const st=stores.find(s=>s.id===storeId);
-  const tl=out?(types.find(t=>t.k===d.ptype)||{l:d.ptypeLabel||d.ptype}).l:'';
+  const tl=out?(d.ptype==='customer'?'Customer':(d.party.type&&d.party.type!=='supplier'?typeLabel(d.party.type):BT[d.ptype].l)):'';
   const order={
     id:tsId(Date.now()),type:formType,date,storeId,storeName:st?st.name:(d.storeName||storeId),
     partyType:out?tl:supplierKind,partyId:d.party.sid||'',party:d.party.text,
-    note:$('f-note').value.trim(),lines:d.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}))};
+    note:out?noteBuild($('f-note').value,d.optH&&d.optH.text,d.optD&&d.optD.text):$('f-note').value.trim(),lines:d.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}))};
   PENDO.push({kind:'add',order});savePO();rebuildOrders();
   closeForm();render();                                                           // impact shows on the spot (list + stock)
   showToast('Order saved — '+order.lines.length+' item'+(order.lines.length>1?'s':'')+' · '+order.lines.reduce((a,l)=>a+l.qty,0)+' qty','success');

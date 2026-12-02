@@ -952,7 +952,10 @@ select.date-input option{background:var(--surface2);color:var(--text);}
   <div class="mb">
     <div class="fg">
       <div class="bw-f"><i class="ti ti-user"></i><select id="f-party" aria-label="Name" onchange="f.party=this.value;resetAmts();rOrders()"></select></div>
-      <div class="bw-f"><i class="ti ti-notes"></i><input id="f-note" placeholder="MR No." aria-label="MR No." autocomplete="off"/></div>
+      <div class="bw-f"><i class="ti ti-notes"></i><input id="f-note" placeholder="MR No." aria-label="MR No." autocomplete="off" oninput="f.dirty.mr=1"/></div>
+      <div class="bw-f"><i class="ti ti-stethoscope"></i><input id="f-od" list="dl-od" placeholder="Doctor (optional)" aria-label="Doctor (optional)" autocomplete="off" oninput="f.dirty.d=1"/></div>
+      <div class="bw-f"><i class="ti ti-building-hospital"></i><input id="f-oh" list="dl-oh" placeholder="Hospital (optional)" aria-label="Hospital (optional)" autocomplete="off" oninput="f.dirty.h=1"/></div>
+      <datalist id="dl-od"></datalist><datalist id="dl-oh"></datalist>
     </div>
     <div class="bw-box">
       <div class="bw-dr"><label><i class="ti ti-calendar-event"></i>From<input type="date" id="f-from" onchange="f.from=this.value;rOrders()"/></label><label><i class="ti ti-calendar-event"></i>To<input type="date" id="f-to" onchange="f.to=this.value;rOrders()"/></label></div>
@@ -1291,9 +1294,9 @@ const cache=AP2Cache.create({
   indicator:'cache-ind',
   toast:(m,t)=>showToast(m,t),
   title:()=>'Up to date · '+items.length+' items · '+parties.length+' names · '+suppliers.length+' suppliers',
-  onRows:rows=>{applyRows(rows);RT.rows(rows);render();if($('ov').classList.contains('open')){fillTypes();fillNames();rOrders();}return items.length;}
+  onRows:rows=>{applyRows(rows);RT.rows(rows);render();if($('ov').classList.contains('open')){fillOpt();fillTypes();fillNames();rOrders();}return items.length;}
 });
-const f={extras:[],dir:'out',from:'',to:'',ptype:'',party:'',sel:new Set(),rates:{},od:{}};
+const f={extras:[],dir:'out',from:'',to:'',ptype:'',party:'',sel:new Set(),rates:{},od:{},dirty:{}};
 
 /* ═══ DATA ═══ */
 function groupOrders(rows){const m=new Map();
@@ -1500,6 +1503,22 @@ async function loadAll(){
    Outgoing bill (customer): charge = Outgoing orders; credit = Incoming orders with note "Returned"
    Incoming bill (supplier): charge = Incoming orders (not "Returned"); credit = Outgoing orders with note "Claim/Damaged" */
 const RET=/^returned$/i,CLM=/^claim\s*\/\s*damaged$/i;
+/* ═══ MR No · Hospital · Doctor — kept in the existing Note, written by Orders ("MR: 12345 | Hospital: Name | Doctor: Name"), shown like mBill ═══ */
+const DR=/doctor|\bdr\b|physician|surgeon/i,HP=/hospital|clinic|medical\s*cent|health\s*care/i;
+const NSEP=' | ',nclean=v=>String(v==null?'':v).replace(/\s*\|\s*/g,'/').replace(/\s+/g,' ').trim();
+const noteBuild=(mr,h,d)=>[[mr,'MR'],[h,'Hospital'],[d,'Doctor']].map(([v,k])=>nclean(v)?k+': '+nclean(v):'').filter(Boolean).join(NSEP);
+function noteParse(n){const r={mr:'',h:'',d:'',ok:false},free=[];
+  String(n||'').split('|').map(x=>x.trim()).filter(Boolean).forEach(x=>{
+    const m=/^(MR(?:\s*No\.?)?|Hospital|Doctor)\s*:\s*(.*)$/i.exec(x);
+    if(!m){free.push(x);return;}
+    const k=m[1].toLowerCase();r.ok=true;if(k.startsWith('mr'))r.mr=m[2].trim();else if(k==='hospital')r.h=m[2].trim();else r.d=m[2].trim();});
+  if(!r.mr&&free.length)r.mr=free.join(NSEP);          // old note typed as MR No → still shown as MR No
+  return r;}
+const noteOpt=p=>[p.d&&['Doctor',p.d],p.h&&['Hospital',p.h]].filter(Boolean);        // mBill order: Doctor, then Hospital
+/* what an order hands over to its invoice: only the labelled parts of an Outgoing order's note (Returned / Claim, Incoming and old free-text notes carry nothing) */
+const oInfo=o=>{const p=o&&o.type==='out'&&!CLM.test(o.note)?noteParse(o.note):null;return p&&p.ok?p:{mr:'',h:'',d:'',ok:false};};
+/* Note cells for the order window: MR No / Doctor / Hospital when the note holds them, otherwise the plain Note / Reference */
+const noteCells=(o,c)=>{const p=noteParse(o.note);if(!p.ok)return o.note?c('Note / Reference',esc(o.note),1):'';return(p.mr?c('MR No',esc(p.mr)):'')+(p.d?c('Doctor',esc(p.d)):'')+(p.h?c('Hospital',esc(p.h)):'');};
 const kd=(o,dir)=>dir==='out'?(o.type==='out'&&!CLM.test(o.note)?'c':(o.type==='in'&&RET.test(o.note)?'r':null)):(o.type==='in'&&!RET.test(o.note)?'c':(o.type==='out'&&CLM.test(o.note)?'r':null));
 const billedBy=()=>{const m={};bills.forEach(b=>b.oids.forEach(i=>m[i]=b));return m;};
 function agg(ids,dir){const m={};ids.forEach(id=>{const o=orders.find(x=>x.id===id);if(!o)return;const k=kd(o,dir);if(!k)return;
@@ -1582,7 +1601,7 @@ function render(){
   V().innerHTML=kpi+(L.length?`<table class="log-table"><thead><tr><th>Bill No</th><th>Date</th><th>Party</th><th class="n">Orders</th><th class="n">Total</th><th class="n">Paid</th><th class="n">Balance</th><th>Status</th><th></th></tr></thead><tbody>${L.map(b=>{
     const t=tb(b).total,p=paidOf(b),s=stOf(b),dr=drift(b).length;
     return `<tr class="row" onclick="viewBill('${b.id}')"><td class="mono">${esc(b.no)} <span class="badge ${b.dir}">${b.dir==='out'?'Out':'In'}</span>${b.pending?' <span class="badge out"><i class="ti ti-loader-2 spinner"></i> Syncing…</span>':''}</td><td>${esc(b.date)}</td>
-    <td>${esc(b.party)}${b.ptype?` <span class="dim" style="font-size:11px">· ${esc(b.ptype)}</span>`:''}${dr?'<div class="warn">⚠ orders changed since billing</div>':''}</td>
+    <td>${esc(b.party)}${b.ptype?` <span class="dim" style="font-size:11px">· ${esc(b.ptype)}</span>`:''}${(p=>noteOpt(p).length?`<div class="dim" style="font-size:11px">${noteOpt(p).map(o=>o[0]+': '+esc(o[1])).join(' · ')}</div>`:'')(noteParse(b.note))}${dr?'<div class="warn">⚠ orders changed since billing</div>':''}</td>
     <td class="n">${b.oids.length}</td><td class="n">${money(t)}</td><td class="n">${money(p)}</td><td class="n ${t-p>.005?'neg':''}">${money(t-p)}</td>
     <td><span class="badge ${s[0]}">${s[1]}</span></td>
     <td class="acts" onclick="event.stopPropagation()"><span class="act-btns"><button class="ib sm" title="View / payments" onclick="viewBill('${b.id}')"><i class="ti ti-eye"></i></button>
@@ -1643,7 +1662,7 @@ function fillOrd(){
   $('od-title').textContent='Order '+o.no+' · '+(out?'Outgoing':'Incoming');
   $('od-body').innerHTML='<div class="od-meta">'+c('Order No',esc(o.no))+c('Date',esc(o.date||'—'))
     +c(out?'Name':'Supplier',esc(o.party||'—')+(o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''))+c('Status',stat)
-    +(o.store?c('Store',esc(o.store)):'')+(o.note?c('Note / Reference',esc(o.note),1):'')
+    +(o.store?c('Store',esc(o.store)):'')+noteCells(o,c)
     +'</div><div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>'+rows+'</tbody><tfoot>'+foot+'</tfoot></table></div>';
   $('od-foot').innerHTML='<button type="button" class="btn btn-ghost" onclick="closeOrd()"><i class="ti ti-x"></i><span class="lbl">Close</span></button>'
     +(b?`<button type="button" class="btn pri" onclick="viewBill('${b.id}')"><i class="ti ti-file-invoice"></i><span class="lbl">Open bill</span></button>`
@@ -1664,12 +1683,21 @@ function openForm(dir,pre,goItems){
   if(!billsReady())return;
   if(!cache.requireReady('Still loading — please wait'))return;
   try{if(cache.requestRefresh)cache.requestRefresh(true);}catch(e){}
-  Object.assign(f,{dir,from:'',to:'',ptype:pre?pre.ptype:'',party:pre?pre.party:'',sel:new Set(pre?pre.ids:[]),extras:[],rates:{},od:{}});
+  Object.assign(f,{dir,from:'',to:'',ptype:pre?pre.ptype:'',party:pre?pre.party:'',sel:new Set(pre?pre.ids:[]),extras:[],rates:{},od:{},dirty:{}});
   bwTab('o');
-  $('f-date').value=today();$('f-note').value='';$('f-q').value='';$('f-from').value='';$('f-to').value='';
+  $('f-date').value=today();$('f-note').value='';$('f-od').value='';$('f-oh').value='';fillOpt();$('f-q').value='';$('f-from').value='';$('f-to').value='';
   fillTypes();fillNames();rEx();rOrders();mountPanel('ov');
   if(goItems)bwTab('i');
 }
+function fillOpt(){          // Doctor list · Hospital (non-doctor) list — same split as mBill
+  const isD=p=>DR.test(p.type),u=a=>[...new Set(a.map(p=>p.name))].sort((x,y)=>x.localeCompare(y));
+  let H=parties.filter(p=>!isD(p)&&HP.test(p.type));if(!H.length)H=parties.filter(p=>!isD(p));
+  const fl=(id,L)=>{const e=$(id);if(e)e.innerHTML=u(L).map(n=>`<option value="${esc(n)}"></option>`).join('');};
+  fl('dl-od',parties.filter(isD));fl('dl-oh',H);}
+/* MR No / Hospital / Doctor of the ticked orders → the three boxes (until the user types in them) */
+function fillFromOrders(){
+  const os=selOrders().map(oInfo),pick=k=>{const v=[...new Set(os.map(x=>x[k]).filter(Boolean))];return v.length===1&&os.every(x=>x[k]===v[0])?v[0]:'';};
+  [['mr','f-note'],['h','f-oh'],['d','f-od']].forEach(([k,id])=>{if(!f.dirty[k]&&$(id))$(id).value=pick(k);});}
 function fillTypes(){const m=new Map(f.dir==='out'?types.map(t=>[t.k,t.l]):[]);orders.filter(o=>kd(o,f.dir)).forEach(o=>{if(o.partyType&&!m.has(norm(o.partyType)))m.set(norm(o.partyType),o.partyType);});
   if(f.dir==='in'&&!m.size)m.set('supplier','Supplier');
   const cur=f.ptype;$('f-type').innerHTML='<option value="">All types</option>'+[...m].filter(([k,l])=>k&&l).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,l])=>`<option value="${esc(l)}">${esc(l)}</option>`).join('');$('f-type').value=cur;rTypeCaps();}
@@ -1690,8 +1718,8 @@ function rOrders(){
   $('f-orders').innerHTML=L.length?L.map(o=>{const k=kd(o,f.dir),b=bb[o.id],x=oAmt(o);
     return `<div class="opt${b?' off':''}" data-id="${o.id}"><input type="checkbox" ${f.sel.has(o.id)?'checked':''} ${b?'disabled':''}/><div class="b"><b class="mono">${esc(o.no)}</b> <span class="dim">· ${esc(o.date)} · ${esc(o.party)}${o.store?' · '+esc(o.store):''}</span>
       ${k==='r'?`<span class="badge out">${f.dir==='out'?'Returned':'Claim / Damaged'} (credit)</span>`:''}${b?`<span class="badge in">Billed ${esc(b.no)}</span>`:''}
-      <div class="dim" style="font-size:12px">${x.L.map(l=>esc(l.label)+' × '+l.qty+(l.r?' @ '+money(l.r):'')).join(' · ')}</div></div><div class="mono">${x.ok?money(x.a):'–'}</div></div>`;}).join(''):'<div class="empty">No orders match — clear the search, dates or name filter</div>';
-  $('o-cnt').textContent=f.sel.size+' selected of '+L.length;$('bw-oc').textContent=f.sel.size;rItems();
+      <div class="dim" style="font-size:12px">${x.L.map(l=>esc(l.label)+' × '+l.qty+(l.r?' @ '+money(l.r):'')).join(' · ')}</div>${(()=>{const p=oInfo(o);return p.ok?'<div class="dim" style="font-size:11.5px">'+[p.mr&&'MR No: '+esc(p.mr),...noteOpt(p).map(z=>z[0]+': '+esc(z[1]))].filter(Boolean).join(' · ')+'</div>':'';})()}</div><div class="mono">${x.ok?money(x.a):'–'}</div></div>`;}).join(''):'<div class="empty">No orders match — clear the search, dates or name filter</div>';
+  $('o-cnt').textContent=f.sel.size+' selected of '+L.length;$('bw-oc').textContent=f.sel.size;fillFromOrders();rItems();
 }
 function selAll(on){const bb=billedBy();f.sel.clear();if(on)elig().filter(o=>!bb[o.id]).forEach(o=>f.sel.add(o.id));rOrders();}
 $('f-orders').addEventListener('click',e=>{const d=e.target.closest('.opt');if(!d||d.classList.contains('off'))return;const id=d.dataset.id;f.sel.has(id)?f.sel.delete(id):f.sel.add(id);rOrders();});
@@ -1704,7 +1732,7 @@ function defRate(o,l){const fr=RT.rateFor(o.partyType,o.party,l.label);
   for(const b of bills){if(b.dir!==f.dir||(fr&&norm(b.party)!==norm(o.party)))continue;const x=b.lines.find(z=>z.itemId===l.itemId);if(x&&x.rate)return x.rate;}
   return '';}
 function billFor(o){const a=agg([o.id],f.dir),st=ods(o.id);
-  return{id:'',no:'',dir:f.dir,date:$('f-date').value||today(),ptype:o.partyType||'',party:o.party||'',note:$('f-note').value.trim(),oids:[o.id],disc:+st.disc||0,dt:st.dt,vat:+st.vat||0,
+  return{id:'',no:'',dir:f.dir,date:$('f-date').value||today(),ptype:o.partyType||'',party:o.party||'',note:(oi=>{const g=(k,id,own)=>f.dirty[k]?$(id).value:($(id).value||own);return noteBuild(g('mr','f-note',oi.mr),g('h','f-oh',oi.h),g('d','f-od',oi.d));})(oInfo(o)),oids:[o.id],disc:+st.disc||0,dt:st.dt,vat:+st.vat||0,
     lines:Object.entries(a).sort((x,y)=>x[1].label.localeCompare(y[1].label)).map(([itemId,x])=>({itemId,label:x.label,oq:x.oq,rq:x.rq,rate:+f.rates[o.id+'|'+itemId]||0}))};}
 function setRate(oid,iid,val){const o=orders.find(x=>x.id===oid);if(!o)return;f.rates[oid+'|'+iid]=val;
   selOrders().forEach(x=>{if(x.id!==oid&&norm(x.party)===norm(o.party)&&x.lines.some(l=>l.itemId===iid))f.rates[x.id+'|'+iid]=val;});}   // same customer, same item → same rate
@@ -1803,13 +1831,13 @@ function rEx(){$('f-ex').innerHTML=f.extras.map((x,i)=>`<div style="display:flex
 function saveBill(pr){
   if(busy)return;
   if(!f.sel.size)return showToast('Select at least one order','error');
-  const os=selOrders(),dt=$('f-date').value||today(),note=$('f-note').value.trim();
+  const os=selOrders(),dt=$('f-date').value||today();
   const bad=os.find(o=>billFor(o).lines.some(l=>!(l.rate>0)));
   if(bad){bwTab('i');return showToast('Enter a rate for every item — order '+bad.no,'error');}
   const ex=f.extras.filter(x=>+x.amt).map(x=>({desc:x.desc||'Other charge',amt:r2(+x.amt)}));
   let t=Date.now();const made=[];
   os.forEach((o,i)=>{
-    const bill=billFor(o);bill.id=tsId(t++);bill.date=dt;bill.note=note;
+    const bill=billFor(o);bill.id=tsId(t++);bill.date=dt;
     const who=String(o.party||'').trim(),charges=[{type:'Order',orderId:o.id,orderNo:o.no,ptype:o.partyType,party:who,desc:'Order '+o.no,amount:r2(tb(bill).total)}];
     if(i===0)ex.forEach(x=>charges.push({type:'Extra',orderId:'',orderNo:'',ptype:o.partyType,party:who,desc:x.desc,amount:x.amt}));
     PENDB.push({bill,charges,billDone:false,no:''});made.push(bill);});
@@ -1863,13 +1891,13 @@ const w3=x=>x<20?ONES[x]:x<100?TENS[Math.floor(x/10)]+(x%10?' '+ONES[x%10]:''):O
 const words=n=>{if(!n)return'Zero';let r='',i=0;while(n>0){const c=n%1000;if(c)r=w3(c)+(SCL[i]?' '+SCL[i]:'')+(r?' '+r:'');n=Math.floor(n/1000);i++;}return r;};
 const amtWords=v=>{v=r2(Math.abs(v));const i=Math.floor(v),f=Math.round((v-i)*100);return 'UAE Dirhams '+words(i)+(f?' and '+words(f)+' Fils':'')+' Only';};
 const invNo=(b,os)=>os.length?os.map(o=>o.no).join(', '):b.no;   // invoice number = order number(s)
-const docHTML=(b,full)=>{const t=tb(b),p=paidOf(b),os=b.oids.map(i=>orders.find(o=>o.id===i)).filter(Boolean),ps=pays.filter(x=>x.billId===b.id),out=b.dir==='out',al=allocList(b),hr=b.lines.some(l=>l.rq),st=stOf(b),no=invNo(b,os);
+const docHTML=(b,full)=>{const t=tb(b),p=paidOf(b),os=b.oids.map(i=>orders.find(o=>o.id===i)).filter(Boolean),ps=pays.filter(x=>x.billId===b.id),out=b.dir==='out',al=allocList(b),hr=b.lines.some(l=>l.rq),st=stOf(b),no=invNo(b,os),ni=noteParse(b.note);
   const contact=[CO_ADDR,CO_TRN&&'NTN NO: '+CO_TRN].filter(Boolean).map(x=>esc(x).replace(/,\s*(Nishtar\s+Road)/i,',<br>$1')).join('<br>');
   const ft=[[CO_PHONE&&'Ph: '+CO_PHONE,CO_EMAIL&&'Email: '+CO_EMAIL].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>');
   return `<div class="inv"><div class="ihd${String(no).length>24?' hl':''}"><div class="ico">${CO_LOGO?`<img class="ilogo" src="${esc(CO_LOGO)}" alt="">`:''}<div><div class="icn">${esc(CO)}</div>${CO_TAG?`<div class="itag">${esc(CO_TAG)}</div>`:''}${contact?`<div class="itag">${contact}</div>`:''}</div></div>
   <div class="itt"><div class="ititle">${out?'INVOICE':'PURCHASE BILL'}</div><div class="ist">${esc(st[1].toUpperCase())}</div></div><div class="ino"><span>Invoice No</span><b>${esc(no)}</b></div></div>
-  <div class="ibody">${CO_LOGO?`<img class="iwm" src="${esc(CO_LOGO)}" alt="">`:''}<div class="imeta"><div class="ibox"><div class="ilb"><span>${out?'Bill to':'Supplier'} ·</span><span class="ipn">${esc(b.party)}</span></div></div>
-  <div class="ibox"><table class="mt"><tr><td>Date</td><td>${esc(b.date)}</td></tr>${b.note?`<tr><td>MR No</td><td>${esc(b.note)}</td></tr>`:''}${b.no&&b.no!==no?`<tr><td>Bill Ref</td><td>${esc(b.no)}</td></tr>`:''}</table></div></div>
+  <div class="ibody">${CO_LOGO?`<img class="iwm" src="${esc(CO_LOGO)}" alt="">`:''}<div class="imeta"><div class="ibox"><div class="ilb"><span>${out?'Bill to':'Supplier'} ·</span><span class="ipn">${esc(b.party)}</span></div>${noteOpt(ni).map(o=>`<div><b>${o[0]}:</b> ${esc(o[1])}</div>`).join('')}</div>
+  <div class="ibox"><table class="mt"><tr><td>Date</td><td>${esc(b.date)}</td></tr>${ni.mr?`<tr><td>MR No</td><td>${esc(ni.mr)}</td></tr>`:''}${b.no&&b.no!==no?`<tr><td>Bill Ref</td><td>${esc(b.no)}</td></tr>`:''}</table></div></div>
   <table class="it"><thead><tr><th style="width:32px">#</th><th>Description</th>${hr?'<th class="n">Ordered</th><th class="n">Returned</th>':''}<th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${b.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.label)}</td>${hr?`<td class="n">${l.oq}</td><td class="n">${l.rq||''}</td>`:''}<td class="n">${l.oq-l.rq}</td><td class="n">${money(l.rate)}</td><td class="n">${money((l.oq-l.rq)*l.rate)}</td></tr>`).join('')}</tbody></table>
   <div class="ibot"><div class="iwords"><div class="w"><b>Amount in words</b>${esc(amtWords(t.total))}</div>
   ${(ps.length||al.length)?`<div class="pay"><b>Payments received</b>${ps.map(x=>`<div>${esc(x.date)} · ${esc(x.mode)}${x.ref?' · '+esc(x.ref):''} · ${money(x.amount)}</div>`).join('')}${al.map(x=>`<div>${esc(x.date)} · Receipt ${esc(x.rno)}${x.orderNo?' · '+esc(x.orderNo):''} · ${money(x.amount)}</div>`).join('')}</div>`:''}</div>
