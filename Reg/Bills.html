@@ -730,6 +730,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .om .bw-d{display:inline-flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:5px 10px;border:1px solid var(--accent);border-radius:var(--radius-lg);background:var(--accent-dim);color:var(--accent);cursor:pointer}
 .om .bw-d input{width:auto;border:0;background:transparent;padding:0;font:500 12.5px var(--mono);color:var(--text2)}
 .mh .bw-d+.x{margin-left:0}
+.fg[hidden]{display:none}
 .bw-f{position:relative}.bw-f>i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px;pointer-events:none}
 .om .bw-f select,.om .bw-f input{height:40px;padding-left:36px}
 .bw-box,.bw-panel{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg2);overflow:hidden}
@@ -960,7 +961,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     <label class="bw-d" title="Bill date"><i class="ti ti-calendar"></i><input type="date" id="f-date"/></label>
     <button type="button" class="ib x" title="Close" aria-label="Close" onclick="closeForm()"><i class="ti ti-x"></i></button></div>
   <div class="mb">
-    <div class="fg">
+    <div class="od-tgr"><button type="button" class="od-tg" id="bw-dt" aria-expanded="false" onclick="bwDet()"><i class="ti ti-info-circle"></i>Details<i class="ti ti-chevron-down"></i></button></div>
+    <div class="fg" id="bw-det" hidden>
       <div class="bw-f"><i class="ti ti-user"></i><select id="f-party" aria-label="Name" onchange="f.party=this.value;resetAmts();rOrders()"></select></div>
       <div class="bw-f"><i class="ti ti-notes"></i><input id="f-note" placeholder="MR No." aria-label="MR No." autocomplete="off" oninput="f.dirty.mr=1"/></div>
       <div class="bw-f"><i class="ti ti-stethoscope"></i><input id="f-od" list="dl-od" placeholder="Doctor (optional)" aria-label="Doctor (optional)" autocomplete="off" oninput="f.dirty.d=1"/></div>
@@ -1708,6 +1710,7 @@ const inRange=o=>(!f.from||o.date>=f.from)&&(!f.to||o.date<=f.to);
 const tm=o=>!f.ptype||norm(o.partyType)===norm(f.ptype)||(f.dir==='in'&&!o.partyType&&/supplier|vendor/i.test(f.ptype));
 const elig=()=>{const bb=billedBy();return orders.filter(o=>!bb[o.id]&&kd(o,f.dir)&&tm(o)&&(!f.party||norm(o.party)===norm(f.party))&&inRange(o)&&match($('f-q').value,otxt(o))).sort((a,b)=>a.date.localeCompare(b.date)||a.no.localeCompare(b.no));};
 function openForm(dir,pre,goItems){
+  try{bwDet(false);}catch(e){}
   if(!billsReady())return;
   if(!cache.requireReady('Still loading — please wait'))return;
   try{if(cache.requestRefresh)cache.requestRefresh(true);}catch(e){}
@@ -1732,6 +1735,7 @@ function fillTypes(){const m=new Map(f.dir==='out'?types.map(t=>[t.k,t.l]):[]);o
 const tIcon=l=>{const n=norm(l);return /doctor|dr\b|physician|surgeon/.test(n)?'ti-stethoscope':/hospital|clinic/.test(n)?'ti-building-hospital':/vendor|supplier/.test(n)?'ti-truck':'ti-user';};
 function rTypeCaps(){$('bw-caps').innerHTML=[...$('f-type').options].filter(o=>o.value).map(o=>`<button type="button" class="bw-cap${norm(o.value)===norm(f.ptype||'')?' on':''}" data-v="${esc(o.value)}"><i class="ti ${tIcon(o.value)}"></i>${esc(o.value)}</button>`).join('');}
 $('bw-caps').addEventListener('click',e=>{const c=e.target.closest('.bw-cap');if(!c)return;const v=c.dataset.v;f.ptype=norm(f.ptype||'')===norm(v)?'':v;f.party='';resetAmts();$('f-type').value=f.ptype;fillNames();rOrders();rTypeCaps();});
+function bwDet(on){const d=$('bw-det'),t=$('bw-dt');if(on===undefined)on=d.hidden;d.hidden=!on;t.classList.toggle('on',on);t.setAttribute('aria-expanded',on);}
 function bwTab(k){['o','i','p'].forEach(x=>{$('bw-p-'+x).style.display=x===k?'':'none';$('bw-t-'+x).classList.toggle('on',x===k);});$('bw-sel').style.visibility=k==='o'?'':'hidden';if(k==='p')rPrev();}
 function fillNames(){const gate=!f.ptype&&!f.party;      // Type must be chosen first (Outgoing and Incoming)
   const fromOrders=orders.filter(o=>kd(o,f.dir)&&tm(o)).map(o=>o.party);
