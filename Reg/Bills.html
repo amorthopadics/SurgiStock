@@ -1523,7 +1523,9 @@ const kd=(o,dir)=>dir==='out'?(o.type==='out'&&!CLM.test(o.note)?'c':(o.type==='
 const billedBy=()=>{const m={};bills.forEach(b=>b.oids.forEach(i=>m[i]=b));return m;};
 function agg(ids,dir){const m={};ids.forEach(id=>{const o=orders.find(x=>x.id===id);if(!o)return;const k=kd(o,dir);if(!k)return;
   o.lines.forEach(l=>{const x=m[l.itemId]||(m[l.itemId]={label:l.label,oq:0,rq:0});if(k==='c')x.oq+=l.qty;else x.rq+=l.qty;});});return m;}
-const lastRate=(itemId,dir)=>{for(const b of bills){if(b.dir!==dir)continue;const l=b.lines.find(x=>x.itemId===itemId);if(l&&l.rate)return l.rate;}return '';};
+/* Rates are per customer: the rate of an order line = this customer's own last bill for that item (or a single fixed rate in Fix Rate). Another customer's rate is never borrowed. */
+const lastRate=(itemId,dir,party)=>{const n=norm(party);for(const b of bills){if(b.dir!==dir||norm(b.party)!==n)continue;const l=b.lines.find(x=>x.itemId===itemId);if(l&&l.rate)return l.rate;}return '';};
+const oRate=(o,l,dir)=>{const r=lastRate(l.itemId,dir,o.party);if(r!=='')return r;const fr=RT.rateFor(o.partyType,o.party,l.label);return fr&&fr.min===fr.max?fr.min:'';};
 const calc=(L,disc,dt,vat)=>{const sub=r2(L.reduce((a,l)=>a+(l.oq-l.rq)*(+l.rate||0),0)),d=r2(dt==='pct'?sub*disc/100:disc),net=r2(sub-d),v=r2(net*vat/100);return{sub,d,net,v,total:r2(net+v)};};
 const tb=b=>calc(b.lines,b.disc,b.dt,b.vat);
 const paidOf=b=>r2(pays.filter(p=>p.billId===b.id).reduce((a,p)=>a+p.amount,0)+allocOf(b));   // payments recorded here + money allocated in Allocation
@@ -1615,8 +1617,12 @@ function render(){
 const otxt=o=>[o.no,o.party,o.partyType,o.store,o.date,o.note,o.lines.map(l=>l.label).join(' ')].join(' ');
 const odir=o=>kd(o,'out')?'out':kd(o,'in')?'in':null;
 function oAmt(o){const d=odir(o),sg=kd(o,d)==='r'?-1:1;let a=0,ok=true;
-  const L=o.lines.map(l=>{const r=lastRate(l.itemId,d);if(!r)ok=false;a+=sg*l.qty*(+r||0);return{...l,r,amt:sg*l.qty*(+r||0)};});return{L,a:r2(a),ok,sg};}
-let OF='unbilled',ooid=null;      // order filter (unbilled · billed · all) · order open in the detail window
+  const L=o.lines.map(l=>{const r=oRate(o,l,d);if(!r)ok=false;a+=sg*l.qty*(+r||0);return{...l,r,amt:sg*l.qty*(+r||0)};});return{L,a:r2(a),ok,sg};}
+let OF='unbilled',ooid=null;
+let odOpen=false;      // order details start hidden; one tap shows them as a single table
+const odInfo=(rows,extra)=>'<div class="od-tgr"><button type="button" class="od-tg'+(odOpen?' on':'')+'" id="od-tg" aria-expanded="'+odOpen+'" onclick="odTog()"><i class="ti ti-info-circle"></i>Details<i class="ti ti-chevron-down"></i></button>'+(extra||'')+'</div><div class="od-info" id="od-info"'+(odOpen?'':' hidden')+'><table class="od-dl"><tbody>'+rows+'</tbody></table></div>';
+function odTog(){odOpen=!odOpen;const i=$('od-info'),b=$('od-tg');if(i)i.hidden=!odOpen;if(b){b.classList.toggle('on',odOpen);b.setAttribute('aria-expanded',odOpen);}}
+      // order filter (unbilled · billed · all) · order open in the detail window
 const oQty=o=>o.lines.reduce((a,l)=>a+l.qty,0);
 function oShown(o,b){if(!b)return oAmt(o);
   if(b.oids.length===1)return{a:tb(b).total,ok:true};
@@ -1646,7 +1652,7 @@ function fillOrd(){
   const o=orders.find(x=>x.id===ooid);if(!o)return closeOrd();
   const d=odir(o)||'out',sg=kd(o,d)==='r'?-1:1,b=billedBy()[o.id],out=d==='out',single=!!b&&b.oids.length===1,t=single?tb(b):null,st=b?stOf(b):null;
   let sub=0,ok=true;
-  const rows=o.lines.map((l,i)=>{const bl=b&&b.lines.find(z=>z.itemId===l.itemId),r=b?(bl?+bl.rate||0:0):(+lastRate(l.itemId,d)||0),a=r2(sg*l.qty*r);if(!r)ok=false;sub=r2(sub+a);
+  const rows=o.lines.map((l,i)=>{const bl=b&&b.lines.find(z=>z.itemId===l.itemId),r=b?(bl?+bl.rate||0:0):(+oRate(o,l,d)||0),a=r2(sg*l.qty*r);if(!r)ok=false;sub=r2(sub+a);
     return `<tr><td class="num">${i+1}</td><td class="cell-item"><b>${esc(l.label)}</b></td><td class="n">${sg<0?'−':''}${l.qty}</td><td class="n">${r?money(r):'<span class="dim">—</span>'}</td><td class="n">${r?money(a):'<span class="dim">—</span>'}</td></tr>`;}).join('');
   const na='<span class="dim">set when billing</span>',wb='<span class="dim">on whole bill</span>';
   const fr=(k,v)=>`<tr><td></td><td colspan="3">${k}</td><td class="n">${v}</td></tr>`;
@@ -1656,19 +1662,18 @@ function fillOrd(){
     +fr('Discount'+(single&&b.dt==='pct'&&b.disc?' ('+b.disc+'%)':''),disc)
     +fr('VAT'+(single&&b.vat?' ('+b.vat+'%)':''),vat)
     +fr('<b>Total '+CUR+(b&&!single?' · whole bill':'')+'</b>','<b>'+(!b&&!ok?'≥ ':'')+money(tv)+'</b>');
-  const c=(k,v,w)=>`<div class="c${w?' w2':''}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const c=(k,v)=>`<tr><th>${k}</th><td>${v}</td></tr>`;
   const stat=b?`<span class="badge paid">Billed</span> ${esc(b.no)} `+(b.pending?'<span class="badge out"><i class="ti ti-loader-2 spinner"></i> Syncing…</span>':`<span class="badge ${st[0]}">${st[1]}</span>`):'<span class="badge out">Unbilled</span>';
   $('od-ico').className='ti '+(out?'ti-arrow-up-right':'ti-arrow-down-left');const tt=$('od-ico').parentNode;tt.classList.toggle('out',out);tt.classList.toggle('in',!out);
   $('od-title').textContent='Order '+o.no+' · '+(out?'Outgoing':'Incoming');
-  $('od-body').innerHTML='<div class="od-meta">'+c('Order No',esc(o.no))+c('Date',esc(o.date||'—'))
+  $('od-body').innerHTML=odInfo(c('Order No',esc(o.no))+c('Date',esc(o.date||'—'))
     +c(out?'Name':'Supplier',esc(o.party||'—')+(o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''))+c('Status',stat)
-    +(o.store?c('Store',esc(o.store)):'')+noteCells(o,c)
-    +'</div><div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>'+rows+'</tbody><tfoot>'+foot+'</tfoot></table></div>';
+    +(o.store?c('Store',esc(o.store)):'')+noteCells(o,c),'<span>'+stat+'</span>')+'<div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>'+rows+'</tbody><tfoot>'+foot+'</tfoot></table></div>';
   $('od-foot').innerHTML='<button type="button" class="btn btn-ghost" onclick="closeOrd()"><i class="ti ti-x"></i><span class="lbl">Close</span></button>'
     +(b?`<button type="button" class="btn pri" onclick="viewBill('${b.id}')"><i class="ti ti-file-invoice"></i><span class="lbl">Open bill</span></button>`
        :`<button type="button" class="btn pri" onclick="billOne('${esc(o.id)}')"><i class="ti ti-receipt"></i><span class="lbl">Bill</span></button>`);
 }
-function viewOrd(id){const o=orders.find(x=>x.id===id);if(!o)return;ooid=id;fillOrd();mountPanel('od');markSel();}
+function viewOrd(id){const o=orders.find(x=>x.id===id);if(!o)return;if(ooid!==id)odOpen=false;ooid=id;fillOrd();mountPanel('od');markSel();}
 function closeOrd(){$('od').classList.remove('open');ooid=null;markSel();}
 function syncOrd(){const o=orders.find(x=>x.id===ooid);if(o)fillOrd();else closeOrd();}
 function preset(L){const ps=[...new Set(L.map(o=>o.party))],pt=[...new Set(L.map(o=>o.partyType))];return{ptype:pt.length==1?pt[0]:'',party:ps.length==1?ps[0]:'',ids:L.map(o=>o.id)};}
@@ -1728,9 +1733,7 @@ const selOrders=()=>[...f.sel].map(i=>orders.find(o=>o.id===i)).filter(Boolean).
 const ods=id=>f.od[id]||(f.od[id]={disc:0,dt:'amt',vat:0});
 const rkey=(o,i)=>o.id+'|'+i;
 /* start rate: this customer's last bill (when a fixed rate exists for him) — otherwise the last bill of that item */
-function defRate(o,l){const fr=RT.rateFor(o.partyType,o.party,l.label);
-  for(const b of bills){if(b.dir!==f.dir||(fr&&norm(b.party)!==norm(o.party)))continue;const x=b.lines.find(z=>z.itemId===l.itemId);if(x&&x.rate)return x.rate;}
-  return '';}
+function defRate(o,l){return oRate(o,l,f.dir);}      // start rate = this customer's own last rate (never another customer's)
 function billFor(o){const a=agg([o.id],f.dir),st=ods(o.id);
   return{id:'',no:'',dir:f.dir,date:$('f-date').value||today(),ptype:o.partyType||'',party:o.party||'',note:(oi=>{const g=(k,id,own)=>f.dirty[k]?$(id).value:($(id).value||own);return noteBuild(g('mr','f-note',oi.mr),g('h','f-oh',oi.h),g('d','f-od',oi.d));})(oInfo(o)),oids:[o.id],disc:+st.disc||0,dt:st.dt,vat:+st.vat||0,
     lines:Object.entries(a).sort((x,y)=>x[1].label.localeCompare(y[1].label)).map(([itemId,x])=>({itemId,label:x.label,oq:x.oq,rq:x.rq,rate:+f.rates[o.id+'|'+itemId]||0}))};}
@@ -2233,11 +2236,13 @@ AP2Sync.init({
 .mh .odt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .mh .ttl.out{background:var(--orange-dim);color:var(--orange);border-color:rgba(240,136,62,.35)}
 .mh .ttl.in{background:var(--teal-dim);color:var(--teal);border-color:rgba(57,211,83,.35)}
-.od-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.od-meta .c{padding:8px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);min-width:0}
-.od-meta .c.w2{grid-column:1/-1}
-.od-meta .k{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3)}
-.od-meta .v{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.od-tgr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.od-tg{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font:600 12px var(--font);cursor:pointer}
+.od-tg:hover,.od-tg.on{border-color:var(--accent);color:var(--accent)}.od-tg .ti-chevron-down{transition:transform .15s}.od-tg.on .ti-chevron-down{transform:rotate(180deg)}
+.od-info{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg3);overflow:hidden}.od-info[hidden]{display:none}
+.od-dl{width:100%;border-collapse:collapse}.od-dl th,.od-dl td{padding:7px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);font-size:13px}
+.od-dl tr:last-child th,.od-dl tr:last-child td{border-bottom:0}
+.od-dl th{width:34%;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);white-space:nowrap}.od-dl td{font-weight:600;overflow-wrap:anywhere}
 .od-tbl{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:auto}
 .od-tbl .log-table th{position:static;cursor:default}
 .od-tbl .log-table th:hover{color:var(--text3)}

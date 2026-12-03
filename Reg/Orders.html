@@ -778,11 +778,13 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 @media(min-width:1101px){#od.open{width:520px}}
 @media(min-width:901px) and (max-width:1100px){#od.open{width:440px}}
 .mh .odt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-.od-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.od-meta .c{padding:8px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);min-width:0}
-.od-meta .c.w2{grid-column:1/-1}
-.od-meta .k{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3)}
-.od-meta .v{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.od-tgr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.od-tg{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font:600 12px var(--font);cursor:pointer}
+.od-tg:hover,.od-tg.on{border-color:var(--accent);color:var(--accent)}.od-tg .ti-chevron-down{transition:transform .15s}.od-tg.on .ti-chevron-down{transform:rotate(180deg)}
+.od-info{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg3);overflow:hidden}.od-info[hidden]{display:none}
+.od-dl{width:100%;border-collapse:collapse}.od-dl th,.od-dl td{padding:7px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);font-size:13px}
+.od-dl tr:last-child th,.od-dl tr:last-child td{border-bottom:0}
+.od-dl th{width:34%;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);white-space:nowrap}.od-dl td{font-weight:600;overflow-wrap:anywhere}
 .od-tbl{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:auto}
 .od-tbl .log-table th{position:static;cursor:default}
 .od-tbl .log-table th:hover{color:var(--text3)}
@@ -1172,27 +1174,30 @@ document.addEventListener('input',e=>{const i=e.target.closest('[data-sin]');if(
 document.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='Enter')&&e.target.matches('.hs-in')){e.target.closest('.hs').classList.remove('open');e.target.blur();}});
 /* ═══ ORDER DETAILS — click a row: a side panel opens with the order's details in the header and the items table below (same panel pattern as Receipts) ═══ */
 let oid=null;
+let odOpen=false;      // order details start hidden; one tap shows them as a single table
+const odInfo=(rows,extra)=>'<div class="od-tgr"><button type="button" class="od-tg'+(odOpen?' on':'')+'" id="od-tg" aria-expanded="'+odOpen+'" onclick="odTog()"><i class="ti ti-info-circle"></i>Details<i class="ti ti-chevron-down"></i></button>'+(extra||'')+'</div><div class="od-info" id="od-info"'+(odOpen?'':' hidden')+'><table class="od-dl"><tbody>'+rows+'</tbody></table></div>';
+function odTog(){odOpen=!odOpen;const i=$('od-info'),b=$('od-tg');if(i)i.hidden=!odOpen;if(b){b.classList.toggle('on',odOpen);b.setAttribute('aria-expanded',odOpen);}}
 const fmtO=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?(+m[3])+' '+MON[+m[2]-1]+' '+m[1]:(s||'—');};
 function fillO(o){
   const out=o.type==='out',tot=o.lines.reduce((a,l)=>a+l.qty,0);
   $('od-ico').className='ti '+(out?'ti-arrow-up-right':'ti-arrow-down-left');
   const tt=$('od-ico').parentNode;tt.classList.toggle('out',out);tt.classList.toggle('in',!out);
   $('od-title').textContent='Order '+o.no+' · '+(out?'Outgoing':'Incoming');
-  const c=(k,v,w)=>`<div class="c${w?' w2':''}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-  $('od-body').innerHTML='<div class="od-meta">'
+  const c=(k,v)=>`<tr><th>${k}</th><td>${v}</td></tr>`;
+  $('od-body').innerHTML=odInfo(''
     +c('Order No',esc(o.no)+(o.pending?' <span class="badge out"><i class="ti ti-loader-2 spinner"></i> Syncing…</span>':''))
     +c('Date',esc(fmtO(o.date)))
     +c('Store',esc(o.storeName||o.storeId))
     +c(out?'Name':'Supplier',esc(o.party||'—')+(out&&o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''))
     +(()=>{const p=out?noteParse(o.note):null;if(!p||!p.ok)return o.note?c('Note / Reference',esc(o.note),1):'';
       return(p.mr?c('MR No',esc(p.mr)):'')+(p.d?c('Doctor',esc(p.d)):'')+(p.h?c('Hospital',esc(p.h)):'');})()
-    +((o.ts||o.by)?c('Updated',esc([o.ts,o.by].filter(Boolean).join(' · ')),1):'')
-    +'</div><div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th>Medical Domain</th><th class="n">Qty</th></tr></thead><tbody>'
+    +((o.ts||o.by)?c('Updated',esc([o.ts,o.by].filter(Boolean).join(' · '))):'')
+    )+'<div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th>Medical Domain</th><th class="n">Qty</th></tr></thead><tbody>'
     +o.lines.map((l,i)=>`<tr><td class="num">${i+1}</td><td class="cell-item"><b>${esc(l.label)}</b></td><td class="ms-dm">${esc(l.domain)}</td><td class="n">${l.qty}</td></tr>`).join('')
     +`</tbody><tfoot><tr><td></td><td colspan="2">Total · ${o.lines.length} item${o.lines.length>1?'s':''}</td><td class="n">${tot}</td></tr></tfoot></table></div>`;
 }
 function markSel(){document.querySelectorAll('tr[data-oid]').forEach(r=>r.classList.toggle('sel',r.dataset.oid===oid));}
-function viewO(id){const o=orders.find(x=>x.id===id);if(!o)return;oid=id;fillO(o);mountPanel('od',o.type);markSel();}
+function viewO(id){const o=orders.find(x=>x.id===id);if(!o)return;if(oid!==id)odOpen=false;oid=id;fillO(o);mountPanel('od',o.type);markSel();}
 function closeO(){$('od').classList.remove('open');oid=null;markSel();}
 function syncO(){const o=orders.find(x=>x.id===oid);if(o)fillO(o);else closeO();}
 ['out','in'].forEach(k=>$(k+'-body').addEventListener('click',e=>{
