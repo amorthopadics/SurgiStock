@@ -610,6 +610,9 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 .mb>*{flex-shrink:0}
 .mh .ttl{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.mh .ttl i{font-size:18px;color:var(--accent)}
 .mh .chips{flex:1 1 0;min-width:0}.mh .x{margin-left:auto}
+.hint{font-size:11px;color:var(--text3)}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.fg .w2{grid-column:1/-1}
 .fg label,.pick label{display:flex;align-items:center;gap:5px}.fg label i,.pick label i{font-size:14px}
 .cb,.pick{position:relative}
@@ -866,7 +869,7 @@ select.date-input option{background:var(--surface2);color:var(--text);}
           <div class="field"><label>Store</label><div class="ms-pills" id="ms-pills"></div></div>
           <div class="ms-note" id="ms-note"><i class="ti ti-alert-circle"></i><span></span></div>
           <div class="field"><label for="ms-qty">Minimum quantity in store <span class="req">*</span></label>
-            <input class="date-input" id="ms-qty" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20"/></div>
+            <input class="date-input" id="ms-qty" type="text" data-int autocomplete="off" inputmode="numeric" placeholder="e.g. 20"/></div>
         </div></div>
         <div class="ppf form-actions"><button class="btn btn-ghost" id="ms-cancel" type="button">Cancel</button>
           <button class="btn btn-primary" id="ms-save" type="button"><i class="ti ti-device-floppy"></i> <span id="ms-lbl">Save</span></button></div>
@@ -894,6 +897,9 @@ select.date-input option{background:var(--surface2);color:var(--text);}
       <div class="fi" id="f-od" style="display:none"><i class="ti ti-stethoscope fic"></i><div class="cb" id="f-odcb"></div></div>
       <div class="fi" id="f-oh" style="display:none"><i class="ti ti-building-hospital fic"></i><div class="cb" id="f-ohcb"></div></div>
       <div class="fi"><i class="ti ti-notes fic"></i><input id="f-note" placeholder="Note…" title="Reference / Note" aria-label="Reference / Note" autocomplete="off"/></div>
+      <div class="fi" id="f-pt" style="display:none"><i class="ti ti-user-heart fic"></i><input id="f-pat" placeholder="Patient name" title="Patient name" aria-label="Patient name" autocomplete="off"/></div>
+      <div class="fi" id="f-ot" style="display:none"><i class="ti ti-bed fic"></i><input id="f-other" placeholder="Other details — bed, ward…" title="Bed 12, Ward Surgical, Room 3" aria-label="Other details" autocomplete="off"/></div>
+      <div class="hint w2" id="f-hint" style="display:none"><i class="ti ti-info-circle"></i> Other details: separate with commas, e.g. <b>Bed 12, Ward Surgical</b> — Bed, Ward and Room show as icons on the bill.</div>
     </div>
     <div class="pick">
       <div class="sbox fs" id="f-sbox">
@@ -944,6 +950,12 @@ const match=(q,h)=>{h=String(h).toLowerCase();return words(q).every(w=>h.include
 const p2=n=>String(n).padStart(2,'0');
 const tsId=t=>{const d=new Date(t);return''+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())+String(d.getMilliseconds()).padStart(3,'0')};
 
+/* ═══ NUMBER FIELDS · digits only; mouse wheel / arrow keys / spinner never change a value ═══ */
+document.addEventListener('keydown',e=>{const t=e.target;if(!t||t.tagName!=='INPUT')return;
+  if(t.hasAttribute('data-int')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key&&e.key.length===1&&!/[0-9]/.test(e.key))e.preventDefault();
+  if(t.type==='number'&&/^[eE+-]$/.test(e.key))e.preventDefault();},true);
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.hasAttribute('data-int')){const v=t.value.replace(/\D/g,'');if(v!==t.value)t.value=v;}},true);
+document.addEventListener('wheel',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&(t.type==='number'||t.hasAttribute('data-int'))&&document.activeElement===t)t.blur();},{passive:true});
 const session=AP2Api.session,post=AP2Api.post,errText=m=>AP2Api.errText(m);
 
 /* ═══ STATE ═══ */
@@ -975,7 +987,7 @@ const ELIGIBLE='customer';
 const ICONS={customer:'ti-user',vendor:'ti-truck-delivery',hospital:'ti-building-hospital',doctor:'ti-stethoscope',department:'ti-building'};
 const typeIcon=k=>ICONS[k]||'ti-tag';
 /* ═══ Bill to · Doctor · Hospital · MR No — same rules as mBill. No new fields: everything is kept in the existing Note ═══
-   Outgoing note = "MR: 12345 | Hospital: Name | Doctor: Name"  (only the parts that were filled, always in this order, joined with " | ")
+   Outgoing note = "MR: 12345 | Hospital: Name | Doctor: Name | Patient: Name | Other: Bed 12, Ward X"  (only the parts that were filled, always in this order, joined with " | ")
    Old / free-text notes (and Returned, Claim/Damaged) are left alone and still read as before. */
 const DR=/doctor|\bdr\b|physician|surgeon/i,HP=/hospital|clinic|medical\s*cent|health\s*care/i;
 const BILLTO=['doctor','hospital','customer'];
@@ -983,12 +995,12 @@ const BT={doctor:{l:'Doctor',i:'ti-stethoscope'},hospital:{l:'Hospital',i:'ti-bu
 const btOf=lbl=>DR.test(lbl||'')?'doctor':/^customer$/i.test(String(lbl||'').trim())?'customer':'hospital';   // stored party type → Bill to
 const typeLabel=k=>(types.find(t=>t.k===k)||{}).l||cap(k||'');
 const NSEP=' | ',nclean=v=>String(v==null?'':v).replace(/\s*\|\s*/g,'/').replace(/\s+/g,' ').trim();
-const noteBuild=(mr,h,d)=>[[mr,'MR'],[h,'Hospital'],[d,'Doctor']].map(([v,k])=>nclean(v)?k+': '+nclean(v):'').filter(Boolean).join(NSEP);
-function noteParse(n){const r={mr:'',h:'',d:'',ok:false},free=[];
+const noteBuild=(mr,h,d,p,o)=>[[mr,'MR'],[h,'Hospital'],[d,'Doctor'],[p,'Patient'],[o,'Other']].map(([v,k])=>nclean(v)?k+': '+nclean(v):'').filter(Boolean).join(NSEP);
+function noteParse(n){const r={mr:'',h:'',d:'',p:'',o:'',ok:false},free=[];
   String(n||'').split('|').map(x=>x.trim()).filter(Boolean).forEach(x=>{
-    const m=/^(MR(?:\s*No\.?)?|Hospital|Doctor)\s*:\s*(.*)$/i.exec(x);
+    const m=/^(MR(?:\s*No\.?)?|Hospital|Doctor|Patient(?:\s*Name)?|Other(?:\s*Details?)?)\s*:\s*(.*)$/i.exec(x);
     if(!m){free.push(x);return;}
-    const k=m[1].toLowerCase();r.ok=true;if(k.startsWith('mr'))r.mr=m[2].trim();else if(k==='hospital')r.h=m[2].trim();else r.d=m[2].trim();});
+    const k=m[1].toLowerCase();r.ok=true;if(k.startsWith('mr'))r.mr=m[2].trim();else if(k==='hospital')r.h=m[2].trim();else if(k==='doctor')r.d=m[2].trim();else if(k.startsWith('patient'))r.p=m[2].trim();else r.o=m[2].trim();});
   if(!r.mr&&free.length)r.mr=free.join(NSEP);          // old free-text note → shown as MR No, like the invoice always did
   return r;}
 /* Name lists per Bill to: Doctor → Doctor list · Hospital → hospital (non-doctor) list · Customer → Supplier list */
@@ -1118,7 +1130,7 @@ function renderOrders(t){
   const list=orders.filter(o=>o.type===t&&match(q,[o.no,o.storeName,o.party,o.partyType,o.note,o.lines.map(l=>l.label).join(' ')].join(' ')));
   $(t+'-body').innerHTML=list.length?`<table class="log-table"><thead><tr><th>Order No</th><th>Date</th><th>Store</th><th>${out?'Name':'Supplier'}</th><th class="n">Items</th><th class="n">Total qty</th><th></th></tr></thead><tbody>${list.map(o=>{const pd=o.pending?' disabled':'';return `
     <tr data-oid="${esc(o.id)}"${o.id===oid?' class="sel"':''}><td class="mono">${esc(o.no)}${o.pending?' <span class="badge out"><i class="ti ti-loader-2 spinner"></i> Syncing…</span>':''}</td><td>${esc(o.date)}</td><td>${esc(o.storeName)}</td>
-    <td>${esc(o.party)}${out&&o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''}${o.note?`<div class="dim" style="font-size:11.5px">${esc(o.note)}</div>`:''}</td>
+    <td>${esc(o.party)}${out&&o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''}${(p=>p&&p.ok?`<div class="dim" style="font-size:11.5px">${[p.mr&&'MR No: '+esc(p.mr),p.p&&'Patient: '+esc(p.p),p.d&&'Doctor: '+esc(p.d),p.h&&'Hospital: '+esc(p.h),p.o&&'Other: '+esc(p.o)].filter(Boolean).join(' · ')}</div>`:o.note?`<div class="dim" style="font-size:11.5px">${esc(o.note)}</div>`:'')(out?noteParse(o.note):null)}</td>
     <td class="n">${o.lines.length}</td>
     <td class="n">${o.lines.reduce((a,l)=>a+l.qty,0)}</td>
     <td class="acts"><span class="act-btns"><button class="ib sm"${pd} title="Edit / add items" onclick="openForm(null,'${esc(o.id)}')"><i class="ti ti-pencil"></i></button>
@@ -1190,7 +1202,7 @@ function fillO(o){
     +c('Store',esc(o.storeName||o.storeId))
     +c(out?'Name':'Supplier',esc(o.party||'—')+(out&&o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''))
     +(()=>{const p=out?noteParse(o.note):null;if(!p||!p.ok)return o.note?c('Note / Reference',esc(o.note),1):'';
-      return(p.mr?c('MR No',esc(p.mr)):'')+(p.d?c('Doctor',esc(p.d)):'')+(p.h?c('Hospital',esc(p.h)):'');})()
+      return(p.mr?c('MR No',esc(p.mr)):'')+(p.p?c('Patient',esc(p.p)):'')+(p.d?c('Doctor',esc(p.d)):'')+(p.h?c('Hospital',esc(p.h)):'')+(p.o?c('Other details',esc(p.o)):'');})()
     +((o.ts||o.by)?c('Updated',esc([o.ts,o.by].filter(Boolean).join(' · '))):'')
     )+'<div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th>Medical Domain</th><th class="n">Qty</th></tr></thead><tbody>'
     +o.lines.map((l,i)=>`<tr><td class="num">${i+1}</td><td class="cell-item"><b>${esc(l.label)}</b></td><td class="ms-dm">${esc(l.domain)}</td><td class="n">${l.qty}</td></tr>`).join('')
@@ -1474,11 +1486,13 @@ function openForm(t,id){
   $('f-store').onchange=renderLines;
   $('f-date').value=o?o.date:todayStr();$('f-today').checked=!o||o.date===todayStr();syncToday();
   {const ph=out?'MR No.':'Note…';$('f-note').placeholder=ph;$('f-note').title=$('f-note').ariaLabel=out?'MR No.':'Reference / Note';
-   $('f-note').value=o?(out?noteParse(o.note).mr:o.note):'';}
+   $('f-note').value=o?(out?noteParse(o.note).mr:o.note):'';
+   const np=o&&out?noteParse(o.note):null;$('f-pat').value=np?np.p:'';$('f-other').value=np?np.o:'';
+   ['f-pt','f-ot','f-hint'].forEach(i=>$(i).style.display=out?'':'none');}
   $('f-search').value='';resetFilters();setSearch(false,false);
   drawPartyBlock();
   $('ov').querySelector('.om').classList.toggle('locked',edit);
-  ['f-store','f-date','f-today','f-note'].forEach(id=>$(id).disabled=edit);
+  ['f-store','f-date','f-today','f-note','f-pat','f-other'].forEach(id=>$(id).disabled=edit);
   if(pcomb&&pcomb.input)pcomb.input.disabled=edit||(out&&!draft.ptype);
   if(edit)[ocD,ocH].forEach(c=>{if(c&&c.input)c.input.disabled=true;});
   renderLines();mountOv();if(draft.lines.length)setMode('lines');else showDD();updPick();
@@ -1629,7 +1643,7 @@ function renderLines(){
     +draft.lines.map((l,n)=>`<div class="ln">
       <div class="it"><b>${esc(l.label)}</b><small>${esc(l.domain)}</small>${tag(l)}</div>
       <div class="stk"><span class="sl">In stock</span>${((formType==='in'&&ed)?sa:sm)[stockKey(store,l.itemId)]||0}</div>
-      <div class="qc"><input type="number" inputmode="numeric" min="1" step="1" value="${l.qty}" data-n="${n}" aria-label="Quantity" onwheel="this.blur()" ${ed&&!l.mode?'readonly tabindex="-1"':''}/></div>
+      <div class="qc"><input type="text" inputmode="numeric" data-int autocomplete="off" value="${l.qty}" data-n="${n}" aria-label="Quantity" onwheel="this.blur()" ${ed&&!l.mode?'readonly tabindex="-1"':''}/></div>
       ${ed?`<button type="button" class="ib rm" data-pe="${n}" title="${l.mode?'Cancel change':'Edit'}" aria-label="${l.mode?'Cancel change':'Edit'}"><i class="ti ${l.mode?'ti-x':'ti-pencil'}"></i></button>`
           :`<button type="button" class="ib rm" data-rm="${n}" title="Remove" aria-label="Remove"><i class="ti ti-x"></i></button>`}</div>`
       +(l.pick?`<div class="lnch"><span>Choose:</span><button type="button" class="btn btn-ghost btn-sm" data-ch="edit" data-n="${n}"><i class="ti ti-pencil"></i>Edit order</button>${canRet?`<button type="button" class="btn btn-ghost btn-sm" data-ch="ret" data-n="${n}"><i class="ti ti-arrow-back-up"></i>${retLabel()}</button>`:''}</div>`:'')).join('')
@@ -1708,7 +1722,7 @@ function saveOrder(){
   const order={
     id:tsId(Date.now()),type:formType,date,storeId,storeName:st?st.name:(d.storeName||storeId),
     partyType:out?tl:supplierKind,partyId:d.party.sid||'',party:d.party.text,
-    note:out?noteBuild($('f-note').value,d.optH&&d.optH.text,d.optD&&d.optD.text):$('f-note').value.trim(),lines:d.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}))};
+    note:out?noteBuild($('f-note').value,d.optH&&d.optH.text,d.optD&&d.optD.text,$('f-pat').value,$('f-other').value):$('f-note').value.trim(),lines:d.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}))};
   PENDO.push({kind:'add',order});savePO();rebuildOrders();
   closeForm();render();                                                           // impact shows on the spot (list + stock)
   showToast('Order saved — '+order.lines.length+' item'+(order.lines.length>1?'s':'')+' · '+order.lines.reduce((a,l)=>a+l.qty,0)+' qty','success');
