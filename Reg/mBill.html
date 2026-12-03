@@ -733,7 +733,36 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 .jf-ic,.jf-ic:hover{background:none;border:0;box-shadow:none;}
 .jf-ic.jf-on{color:var(--teal);}
 .jf-ic.jf-warn{color:var(--amber);animation:pulse .9s ease infinite;}
-#jf-link+.cache-ind{margin-left:0;}
+.jf-grp{margin-left:auto;display:flex;align-items:center;gap:2px;min-width:0;}
+.jf-grp+.cache-ind{margin-left:0;}
+.jf-name{font-size:11px;font-weight:700;color:var(--teal);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:4px;}
+.jf-name.out{color:var(--amber);}
+.jf-name.jf-blink{color:var(--red)!important;animation:jfb .45s ease 8;}
+@media(max-width:700px){.jf-name{max-width:90px;}}
+.mf-modal{max-width:1040px;}
+.mf-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:10px;padding:12px;background:var(--bg3);}
+@media(max-width:820px){.mf-grid{grid-template-columns:1fr;}}
+.mf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+.mf-ch{padding:10px 14px;border-bottom:1px solid var(--border);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:7px;}
+.mf-ch i{color:var(--accent);font-size:16px;}
+.mf-cb{padding:12px 14px;overflow:auto;flex:1;}
+.mf-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px;font-size:10.5px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;}
+.mf-h:first-child{margin-top:0;}
+.mf-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg2);margin-bottom:6px;}
+.mf-row.keep{border-color:var(--teal);background:var(--teal-dim);}
+.mf-pick{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;}
+.mf-nm{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600;}
+.mf-n{font-family:var(--mono);font-size:11px;color:var(--text2);white-space:nowrap;}
+.mf-empty{padding:14px;border:1px dashed var(--border2);border-radius:var(--radius);color:var(--text3);font-size:12px;text-align:center;margin-bottom:6px;}
+.mf-opt{display:flex;gap:8px;align-items:flex-start;font-size:12px;margin-bottom:7px;cursor:pointer;line-height:1.4;}
+.mf-opt input{margin-top:2px;}
+.mf-note{font-size:11px;color:var(--text3);margin:4px 0 10px;line-height:1.45;}
+.mf-big{font-size:13px;margin-bottom:10px;}.mf-big b{font-size:26px;font-family:var(--mono);margin-right:6px;}
+.mf-kv{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);}
+.mf-cb .log-table{margin:10px 0;}.mf-cb .log-table td small{color:var(--text3);}
+.mf-ft{padding:10px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-shrink:0;}
+.mf-hint{margin-right:auto;font-size:11.5px;color:var(--text3);}
+
 .jf-chip{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin-left:6px;}
 .jf-ic.jf-blink{color:var(--red)!important;animation:jfb .45s ease 8!important;}
 .jf-chip.jf-blink{animation:jfb .45s ease 8;}
@@ -971,8 +1000,7 @@ select.date-input option{background:var(--surface2);color:var(--text);}
     <button class="tab-btn active" type="button" data-t="new" title="New bill"><i class="ti ti-file-plus"></i><span>New bill</span></button>
     <button class="tab-btn" type="button" data-t="hist" title="Saved bills"><i class="ti ti-list-details"></i><span>Saved bills</span></button>
   </div>
-  <button class="ib jf-ic" id="jf-new" type="button" style="margin-left:auto" onclick="jfNew()"><i class="ti ti-file-code"></i></button>
-  <button class="ib jf-ic" id="jf-link" type="button" onclick="jfLink()"><i class="ti ti-link"></i></button>
+  <div class="jf-grp"><span class="jf-name" id="jf-name" style="display:none"></span><button class="ib jf-ic" id="jf-new" type="button" onclick="jfNew()"><i class="ti ti-file-code"></i></button><button class="ib jf-ic" id="jf-link" type="button" onclick="jfLink()"><i class="ti ti-link"></i></button></div>
   <button class="ib cache-ind warn" id="cache-ind" type="button" title="Master list (doctors / customers / vendors / items)"><i class="ti ti-database"></i></button>
 </div>
 
@@ -1003,6 +1031,7 @@ select.date-input option{background:var(--surface2);color:var(--text);}
           <h3><i class="ti ti-list-details"></i>Saved bills <span class="badge purple" id="h-count">0</span><span class="badge jf-chip" id="jf-chip"></span></h3>
           <div class="hdr-actions">
             <label class="srch"><i class="ti ti-search"></i><input id="h-q" placeholder="Search…" autocomplete="off" oninput="q=this.value;drawHist()"/></label>
+            <button class="btn btn-ghost btn-sm" type="button" title="Manage files — merge, keep or delete JSON files" onclick="mfOpen()"><i class="ti ti-settings"></i><span class="lbl">Manage files</span></button>
             <button class="btn btn-primary btn-sm" type="button" onclick="newBill()"><i class="ti ti-plus"></i><span class="lbl">New bill</span></button>
           </div>
         </div>
@@ -1019,6 +1048,14 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 </div>
 
 <!-- WHATSAPP SEND -->
+<div class="modal-ov" id="mf" role="dialog" aria-modal="true" aria-labelledby="mf-t"><div class="modal mf-modal">
+  <div class="modal-hd"><h3 id="mf-t"><i class="ti ti-settings"></i>Manage files</h3><button class="pph-close" type="button" title="Close" onclick="mfClose()"><i class="ti ti-x"></i></button></div>
+  <div class="mf-grid">
+    <div class="mf-card"><div class="mf-ch"><i class="ti ti-files"></i>Files &amp; rules</div><div class="mf-cb" id="mf-l"></div></div>
+    <div class="mf-card"><div class="mf-ch"><i class="ti ti-eye"></i>Preview</div><div class="mf-cb" id="mf-r"></div></div>
+  </div>
+  <div class="mf-ft" id="mf-f"></div>
+</div></div>
 <div class="wa-ov" id="wa-ov" role="dialog" aria-modal="true" aria-labelledby="wa-title"><div class="wa-box">
   <div class="wa-h"><i class="ti ti-brand-whatsapp lg"></i><span id="wa-title">Send bill on WhatsApp</span><button type="button" class="ib x" title="Close" aria-label="Close" onclick="waClose()"><i class="ti ti-x"></i></button></div>
   <div class="wa-b"><div class="wa-sum"><div id="wa-sum"></div><div class="wa-steps" id="wa-steps"></div></div></div>
@@ -1209,9 +1246,19 @@ const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(k===KEY||k===S
 const blank=()=>({id:'',type:'',party:'',optD:'',optH:'',contact:'',pat:'',other:'',date:today(),no:'',auto:true,ref:'',lines:[{item:'',qty:'',rate:''}],disc:'',dt:'pct',vat:'',vatSvc:false,svc:[],paid:'',pmode:'Cash',note:''});
 let saved=rd(KEY,[]),st=blank(),q='',armed=null,vid=null;
 
+/* ═══ NUMBER FIELDS · only digits and one decimal point, the mouse wheel never changes a value ═══ */
+function numOnly(el){
+  let v=el.value.replace(/[^0-9.]/g,'');const i=v.indexOf('.');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,'');
+  if(v!==el.value){const p=Math.max(0,(el.selectionStart||0)-(el.value.length-v.length));el.value=v;try{el.setSelectionRange(p,p);}catch(e){}}
+}
+function numKey(e){if(e.ctrlKey||e.metaKey||e.altKey||!e.key||e.key.length!==1)return;if(!/[0-9.]/.test(e.key))e.preventDefault();}
+document.addEventListener('wheel',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type==='number'&&document.activeElement===t)t.blur();},{passive:true});
+document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type==='number'&&/^[eE+-]$/.test(e.key))e.preventDefault();});
+
 /* ═══ JSON FILE ON THIS COMPUTER (Chrome / Edge) ═══
    • Create new file  → pick where to keep it; it starts with the bills already saved here
    • Link previous file → pick an existing file; its bills are merged in (no duplicates) and shown in Saved bills
+   • Manage files → merge several files into one, keep one (or make a new one) and delete the rest
    While a file is linked every save / edit / delete / payment rewrites it automatically.
    After the browser is restarted Chrome asks for permission once more — click the link icon to reconnect. */
 const JF={h:null,ok:false,busy:false,again:false,t:0,warned:false,bt:0};
@@ -1221,18 +1268,19 @@ function jfDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mbill_fil
 async function jfStore(h){try{const d=await jfDB();return await new Promise(res=>{const tx=d.transaction('h','readwrite'),o=tx.objectStore('h');if(h)o.put(h,'json');else o.delete('json');tx.oncomplete=tx.onerror=()=>res();});}catch(e){}}
 async function jfLoad(){try{const d=await jfDB();return await new Promise(res=>{const g=d.transaction('h').objectStore('h').get('json');g.onsuccess=()=>res(g.result||null);g.onerror=()=>res(null);});}catch(e){return null;}}
 function jfUI(){
-  const n=$('jf-new'),l=$('jf-link'),c=$('jf-chip');if(!n||!l)return;
+  const n=$('jf-new'),l=$('jf-link'),c=$('jf-chip'),nm=$('jf-name');if(!n||!l)return;
   [n,l].forEach(b=>b.classList.remove('jf-on','jf-warn'));
-  let tn='Create a new JSON file for the bills',tl='Link a previous JSON file',ct='',cc='badge jf-chip';
-  if(!JF_OK){tn=tl='Saving to a JSON file needs Chrome or Edge on a computer';ct='';}
-  else if(JF.h&&JF.ok){n.classList.add('jf-on');l.classList.add('jf-on');tn='Linked to “'+JF.h.name+'” — click to create another new file';tl='Linked to “'+JF.h.name+'” — click to link a different file';ct='File: '+JF.h.name;cc+=' in';}
-  else if(JF.h){l.classList.add('jf-warn');tl='Click to reconnect “'+JF.h.name+'”';ct='File: '+JF.h.name+' · reconnect';cc+=' out';}
+  let tn='Create a new JSON file for the bills',tl='Link a previous JSON file',ct='',cc='badge jf-chip',nt='',nc='jf-name';
+  if(!JF_OK){tn=tl='Saving to a JSON file needs Chrome or Edge on a computer';}
+  else if(JF.h&&JF.ok){n.classList.add('jf-on');l.classList.add('jf-on');tn='Linked to “'+JF.h.name+'” — click to create another new file';tl='Linked to “'+JF.h.name+'” — click to link a different file';ct='File: '+JF.h.name;cc+=' in';nt=JF.h.name;}
+  else if(JF.h){l.classList.add('jf-warn');tl='Click to reconnect “'+JF.h.name+'”';ct='File: '+JF.h.name+' · reconnect';cc+=' out';nt=JF.h.name+' · reconnect';nc+=' out';}
   else{ct='No file linked';cc+=' red';}
   n.title=tn;l.title=tl;
   if(c){c.className=cc;c.textContent=ct;c.style.display=ct?'':'none';c.title=ct;}
+  if(nm){nm.className=nc;nm.textContent=nt;nm.title=nt;nm.style.display=nt?'':'none';}
 }
 function jfBlink(){
-  const els=['jf-new','jf-link','jf-chip'].map($).filter(Boolean);
+  const els=['jf-new','jf-link','jf-name','jf-chip'].map($).filter(Boolean);
   els.forEach(e=>e.classList.remove('jf-blink'));void document.body.offsetWidth;
   els.forEach(e=>e.classList.add('jf-blink'));
   clearTimeout(JF.bt);JF.bt=setTimeout(()=>els.forEach(e=>e.classList.remove('jf-blink')),3800);
@@ -1261,25 +1309,61 @@ async function jfWrite(){
   finally{JF.busy=false;if(JF.again){JF.again=false;jfSchedule();}}
 }
 async function jfRead(h){const t=await(await h.getFile()).text();return t.trim()?JSON.parse(t):{bills:[]};}
-/* merge the file's bills into the saved bills — same id = same bill (newer one wins) · same bill no. with another id = skipped */
+
+/* ═══ MERGE ENGINE ═══
+   • same bill id            → the same bill: the newer version wins
+   • same bill no., same content → an identical copy: merged silently
+   • same bill no., different bill → a real clash, handled by the chosen rule:
+        "both"  → keep both, the extra one gets a new unique number  (old no. + -D + year·month·day·hour·minute·second·millisecond)
+        "newer" → keep only the newer one */
+const DUP_KEY='mbill_dup_v1';
+const dupMode=()=>{try{return localStorage.getItem(DUP_KEY)==='newer'?'newer':'both';}catch(e){return 'both';}};
+const okBill=b=>!!(b&&b.id&&b.no&&Array.isArray(b.lines)&&TYPES[b.type]);
+const sig=b=>JSON.stringify([b.type,b.party,b.optD||'',b.optH||'',b.contact||'',b.pat||'',b.other||'',b.date,b.ref||'',(b.lines||[]).map(l=>[String(l.item).trim().toLowerCase(),+l.qty||0,+l.rate||0]),b.disc||'',b.dt,b.vat||'',!!b.vatSvc,b.svc||[],+b.paid||0,b.note||'']);
+function mergeAll(lists,mode){
+  const out=[],byId=new Map(),byNo=new Map(),r={list:out,same:0,upd:0,renum:0,drop:0,log:[]};
+  const upd=b=>String(b.updated||b.created||'');
+  const uniq=no=>{let t=Date.now(),n;do{n=no+'-D'+tsId(t++);}while(byNo.has(n));return n;};
+  const put=b=>{out.push(b);byId.set(b.id,b);byNo.set(b.no,b);};
+  const swap=(o,b)=>{out[out.indexOf(o)]=b;byId.delete(o.id);if(byNo.get(o.no)===o)byNo.delete(o.no);byId.set(b.id,b);byNo.set(b.no,b);};
+  lists.forEach(L=>(L||[]).forEach(b=>{
+    if(!okBill(b))return;
+    const o=byId.get(b.id);
+    if(o){
+      if(o===b)return;
+      if(upd(b)>upd(o)){const k=byNo.get(b.no);if(k&&k!==o)b={...b,no:uniq(b.no)};swap(o,b);r.upd++;}else r.same++;
+      return;
+    }
+    const c=byNo.get(b.no);
+    if(!c){put(b);return;}
+    if(sig(c)===sig(b)){r.same++;return;}
+    if(mode==='newer'){const win=upd(b)>upd(c);r.drop++;r.log.push({no:b.no,a:c,b,res:win?'Newer one kept, other removed':'Existing one kept, other removed'});if(win)swap(c,b);return;}
+    const nb={...b,no:uniq(b.no)};r.renum++;r.log.push({no:b.no,a:c,b,res:'Both kept — the extra one is now '+nb.no});put(nb);
+  }));
+  return r;
+}
+function seqFrom(list){
+  const c=rd(SEQ,{});let ch=false;
+  list.forEach(b=>{const m=String(b.no).match(/^(.*)-(\d+)$/);if(m&&+m[2]>(+c[m[1]]||0)){c[m[1]]=+m[2];ch=true;}});
+  if(ch)wr(SEQ,c);
+}
+/* merge a file's content into the saved bills */
 function jfApply(j){
   const L=Array.isArray(j)?j:j&&j.bills;if(!Array.isArray(L))return null;
-  const ok=b=>b&&b.id&&b.no&&Array.isArray(b.lines)&&TYPES[b.type];
-  const ids=new Set(saved.map(x=>x.id)),nos=new Set(saved.map(x=>x.no)),newer=new Map(),add=[];let skip=0;
-  L.forEach(b=>{if(!ok(b))return;
-    if(ids.has(b.id)){const o=saved.find(x=>x.id===b.id);if(o&&String(b.updated||'')>String(o.updated||''))newer.set(b.id,b);}
-    else if(nos.has(b.no))skip++;
-    else{add.push(b);ids.add(b.id);nos.add(b.no);}});
-  if(add.length||newer.size){const next=[...add,...saved.map(x=>newer.get(x.id)||x)];if(!wr(KEY,next))return null;saved=next;add.forEach(b=>commitNo(b.no));drawHist();}
-  if(j&&j.seq&&typeof j.seq==='object'){const c=rd(SEQ,{});let ch=false;Object.keys(j.seq).forEach(k=>{const v=+j.seq[k]||0;if(v>(+c[k]||0)){c[k]=v;ch=true;}});if(ch)wr(SEQ,c);}
-  return {added:add.length,updated:newer.size,skipped:skip};
+  const r=mergeAll([saved,L],dupMode());
+  const ch=r.list.length!==saved.length||r.list.some((b,i)=>b!==saved[i]);
+  const had=new Set(saved.map(x=>x.id)),added=r.list.filter(b=>!had.has(b.id)).length;
+  if(ch){if(!wr(KEY,r.list))return null;saved=r.list;seqFrom(saved);drawHist();}
+  if(j&&j.seq&&typeof j.seq==='object'){const c=rd(SEQ,{});let k=false;Object.keys(j.seq).forEach(x=>{const v=+j.seq[x]||0;if(v>(+c[x]||0)){c[x]=v;k=true;}});if(k)wr(SEQ,c);}
+  return {added,upd:r.upd,renum:r.renum,drop:r.drop};
 }
 async function jfMerge(){try{return jfApply(await jfRead(JF.h));}catch(e){return null;}}
 function jfSummary(r){
   if(!r)return '';const p=[];
   if(r.added)p.push(r.added+' bill(s) loaded from the file');
-  if(r.updated)p.push(r.updated+' updated from the file');
-  if(r.skipped)p.push(r.skipped+' skipped (bill no. already exists)');
+  if(r.upd)p.push(r.upd+' updated from the file');
+  if(r.renum)p.push(r.renum+' duplicate bill no. renumbered');
+  if(r.drop)p.push(r.drop+' duplicate bill no. resolved (newer kept)');
   return p.length?' · '+p.join(' · '):'';
 }
 /* validate, attach, merge, then write everything back so file and app are identical */
@@ -1319,6 +1403,123 @@ async function jfInit(){
   if(JF.ok){await jfMerge();jfSchedule();}
   jfUI();
 }
+
+/* ═══ MANAGE FILES WINDOW ═══ */
+const MF={files:[],keep:'new',mode:'both',del:true,armed:false,busy:false,seq:0};
+async function mfEntry(h,linked){
+  const e={id:'f'+(++MF.seq),h,name:h.name,bills:null,err:'',linked:!!linked,rw:false};
+  try{e.rw=(await h.queryPermission({mode:'readwrite'}))==='granted';if(!e.rw)e.rw=(await h.requestPermission({mode:'readwrite'}))==='granted';}catch(x){}
+  try{const j=await jfRead(h),L=Array.isArray(j)?j:j&&j.bills;if(!Array.isArray(L))throw 0;e.bills=L.filter(okBill);}
+  catch(x){e.err='Not a Manual Bills file';}
+  return e;
+}
+async function mfOpen(){
+  if(!jfGuard())return;
+  MF.mode=dupMode();MF.files=[];MF.armed=false;MF.del=true;MF.keep='new';
+  if(JF.h){const e=await mfEntry(JF.h,true);MF.files.push(e);if(e.bills)MF.keep=e.id;}
+  $('mf').classList.add('open');mfDraw();
+}
+function mfClose(){if(MF.busy)return;$('mf').classList.remove('open');}
+async function mfAdd(){
+  try{
+    const hs=await window.showOpenFilePicker({types:JF_TYPES,multiple:true});
+    const first=!MF.files.length;
+    for(const h of hs){
+      let dup=false;for(const e of MF.files){try{if(await e.h.isSameEntry(h)){dup=true;break;}}catch(x){}}
+      if(dup)continue;
+      const e=await mfEntry(h);MF.files.push(e);
+      if(first&&e.bills&&MF.keep==='new'&&!MF.files.some(x=>x.id===MF.keep))MF.keep=e.id;
+    }
+    MF.armed=false;mfDraw();
+  }catch(e){if(e&&e.name!=='AbortError')showToast('Could not add the files: '+(e.message||e),'error');}
+}
+function mfDrop(id){MF.files=MF.files.filter(e=>e.id!==id);if(MF.keep===id)MF.keep='new';MF.armed=false;mfDraw();}
+function mfKeep(v){MF.keep=v;MF.armed=false;mfDraw();}
+function mfMode(v){MF.mode=v;try{localStorage.setItem(DUP_KEY,v);}catch(e){}MF.armed=false;mfDraw();}
+function mfDel(v){MF.del=!!v;MF.armed=false;mfDraw();}
+function mfPlan(extra){
+  const keepE=MF.keep==='new'?null:MF.files.find(e=>e.id===MF.keep&&e.bills)||null;
+  const lists=[];if(keepE)lists.push(keepE.bills);
+  lists.push(saved);
+  MF.files.forEach(e=>{if(e.bills&&e!==keepE)lists.push(e.bills);});
+  if(extra)lists.push(extra);
+  return {r:mergeAll(lists,MF.mode),keepE};
+}
+const mfDeletable=keepE=>MF.files.filter(e=>e.bills&&e!==keepE&&e.rw);
+function mfDraw(){
+  const p=mfPlan(),r=p.r,keepE=p.keepE,F=MF.files,dels=MF.del?mfDeletable(keepE):[];
+  const rows=F.map(e=>{const bad=!e.bills;
+    return `<div class="mf-row${MF.keep===e.id?' keep':''}"><label class="mf-pick"><input type="radio" name="mfk" ${MF.keep===e.id?'checked':''} ${bad?'disabled':''} onchange="mfKeep('${e.id}')"/><span class="mf-nm" title="${esc(e.name)}"><i class="ti ti-file-code"></i>${esc(e.name)}</span></label>${e.linked?'<span class="badge in">linked</span>':''}${bad?'<span class="badge red">'+esc(e.err)+'</span>':'<span class="mf-n">'+e.bills.length+' bills</span>'}${!bad&&!e.rw?'<span class="badge out" title="No edit access to this file">read-only</span>':''}<button class="btn btn-ghost btn-sm" type="button" title="Remove from this list (the file itself is not touched)" onclick="mfDrop('${e.id}')"><i class="ti ti-x"></i></button></div>`;}).join('');
+  $('mf-l').innerHTML=`
+    <div class="mf-h"><span>Files — choose the one to keep</span><button class="btn btn-ghost btn-sm" type="button" onclick="mfAdd()"><i class="ti ti-plus"></i>Add files</button></div>
+    ${rows||'<div class="mf-empty">No files yet — press “Add files” and select one or more JSON files.</div>'}
+    <div class="mf-row${MF.keep==='new'?' keep':''}"><label class="mf-pick"><input type="radio" name="mfk" ${MF.keep==='new'?'checked':''} onchange="mfKeep('new')"/><span class="mf-nm"><i class="ti ti-file-plus"></i>Make a new file from all of these</span></label></div>
+    <div class="mf-h"><span>Same bill number, different bill</span></div>
+    <label class="mf-opt"><input type="radio" name="mfm" ${MF.mode==='both'?'checked':''} onchange="mfMode('both')"/><span><b>Keep both</b> — the extra bill gets a new unique number (old number + date &amp; time to the millisecond)</span></label>
+    <label class="mf-opt"><input type="radio" name="mfm" ${MF.mode==='newer'?'checked':''} onchange="mfMode('newer')"/><span><b>Keep the newer one</b> — the other is removed</span></label>
+    <div class="mf-note">Identical copies (same bill, or same content) are always merged automatically. Bills saved in this browser are included too.</div>
+    <label class="mf-opt"><input type="checkbox" ${MF.del?'checked':''} onchange="mfDel(this.checked)"/><span>Delete the other files after merging</span></label>`;
+  const fr=F.map(e=>{let a;
+    if(!e.bills)a='<span class="badge red">ignored</span>';
+    else if(e===keepE)a='<span class="badge in">kept &amp; linked</span>';
+    else if(MF.del&&e.rw)a='<span class="badge red">will be deleted</span>';
+    else if(MF.del)a='<span class="badge out">stays (read-only)</span>';
+    else a='<span class="badge">stays as it is</span>';
+    return `<tr><td class="cell-item">${esc(e.name)}</td><td class="n">${e.bills?e.bills.length:'—'}</td><td>${a}</td></tr>`;}).join('');
+  const tgt=MF.keep==='new'?'<span class="badge in">new file — you choose the name</span>':keepE?'<span class="badge in">'+esc(keepE.name)+'</span>':'<span class="badge red">choose a file to keep</span>';
+  const lg=r.log.slice(0,8).map(x=>`<tr><td class="cell-item">${esc(x.no)}</td><td class="cell-item">${esc(x.a.party)}<br><small>${esc(x.a.date)} · ${money(calc(x.a).total)}</small></td><td class="cell-item">${esc(x.b.party)}<br><small>${esc(x.b.date)} · ${money(calc(x.b).total)}</small></td><td class="cell-item">${esc(x.res)}</td></tr>`).join('');
+  const clash=r.renum+r.drop;
+  $('mf-r').innerHTML=`
+    <div class="mf-big"><b>${r.list.length}</b> bill(s) in the final file</div>
+    <div class="mf-kv"><span>Result file</span>${tgt}</div>
+    <table class="log-table"><thead><tr><th>File</th><th class="n">Bills</th><th>After merge</th></tr></thead><tbody>${fr}<tr><td class="cell-item">Saved in this browser</td><td class="n">${saved.length}</td><td><span class="badge">merged in</span></td></tr></tbody></table>
+    <div class="mf-kv"><span>Found in more than one place (merged into one)</span><b>${r.same+r.upd}</b></div>
+    <div class="mf-kv"><span>Same bill no., different bill</span><b>${clash}</b></div>
+    ${lg?`<table class="log-table"><thead><tr><th>Bill no.</th><th>One</th><th>Other</th><th>Result</th></tr></thead><tbody>${lg}</tbody></table>${clash>8?'<div class="mf-note">…and '+(clash-8)+' more</div>':''}`:''}`;
+  const ready=MF.keep==='new'||!!keepE;
+  const lbl=MF.armed?`<i class="ti ti-alert-triangle"></i>Confirm — merge${dels.length?' &amp; delete '+dels.length+' file(s)':''}`:`<i class="ti ti-arrows-join"></i>Merge &amp; link`;
+  $('mf-f').innerHTML=`<span class="mf-hint">${MF.armed?'Click again to confirm — deleted files cannot be restored.':'Nothing is changed until you press Merge.'}</span><button class="btn btn-ghost btn-sm" type="button" onclick="mfClose()">Close</button><button class="btn btn-primary btn-sm" type="button" ${ready&&!MF.busy?'':'disabled'} style="${MF.armed?'background:var(--red);border-color:var(--red)':''}" onclick="mfRun()">${lbl}</button>`;
+}
+async function mfRun(){
+  if(MF.busy)return;
+  const pre=mfPlan();
+  if(MF.keep!=='new'&&!pre.keepE){showToast('Choose which file to keep','error');return;}
+  if(!MF.armed){MF.armed=true;mfDraw();return;}
+  MF.armed=false;MF.busy=true;mfDraw();
+  const prev=JF.h;
+  try{
+    let target,extra=null;
+    if(MF.keep==='new'){
+      target=await window.showSaveFilePicker({suggestedName:'manual_bills.json',types:JF_TYPES});
+      try{const j=await jfRead(target),L=Array.isArray(j)?j:j&&j.bills;if(!Array.isArray(L))throw 0;extra=L.filter(okBill);}
+      catch(x){showToast('That file already contains something else — pick a different name','error');return;}
+    }else{
+      target=pre.keepE.h;
+      if((await target.requestPermission({mode:'readwrite'}))!=='granted'){showToast('Allow edit access to “'+target.name+'” to keep it','error');return;}
+    }
+    const plan=mfPlan(extra),r=plan.r;
+    JF.h=target;
+    if(!wr(KEY,r.list)){JF.h=prev;return;}
+    saved=r.list;seqFrom(saved);clearTimeout(JF.t);
+    const w=await target.createWritable();await w.write(jfPayload());await w.close();
+    const back=await jfRead(target);
+    if(!Array.isArray(back.bills)||back.bills.length!==saved.length)throw new Error('the merged file could not be verified — nothing was deleted');
+    JF.ok=true;JF.warned=false;await jfStore(target);drawHist();jfUI();
+    const gone=[],fail=[];
+    if(MF.del){
+      for(const e of mfDeletable(plan.keepE)){
+        let same=false;try{same=await e.h.isSameEntry(target);}catch(x){}
+        if(same)continue;
+        try{if(typeof e.h.remove!=='function')throw 0;await e.h.remove();gone.push(e.name);}catch(x){fail.push(e.name);}
+      }
+    }
+    $('mf').classList.remove('open');
+    showToast('Merged into “'+target.name+'” · '+saved.length+' bill(s)'+(gone.length?' · deleted '+gone.join(', '):'')+(fail.length?' · could not delete '+fail.join(', ')+' — delete it from the folder yourself':''),fail.length?'error':'success');
+  }catch(e){
+    if(!(e&&e.name==='AbortError')){JF.h=prev;jfUI();showToast('Merge stopped: '+(e&&e.message||e),'error');}
+  }finally{MF.busy=false;if($('mf').classList.contains('open'))mfDraw();}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mf').classList.contains('open'))mfClose();});
 
 /* ═══ NEW NAMES / ITEMS / CHARGES → saved to the Master sheet exactly like Master & Bills do
    row = [ID (Pakistan-time stamp), Specs, Item, Description, 'Active'] · kept on this device and re-sent until the server accepts it ═══ */
@@ -1591,8 +1792,8 @@ function noToggle(){
 function drawLines(){
   $('lines').innerHTML=st.lines.map((l,i)=>`<tr><td class="num">${i+1}</td>
     <td><div class="cb"><input data-cb="item" value="${esc(l.item)}" placeholder="Item / service" autocomplete="off" oninput="ln(${i},'item',this.value)" onchange="pickItem(${i},this.value)"/><button type="button" class="cb-arrow" tabindex="-1" aria-label="Show items" title="Show items"><i class="ti ti-chevron-down"></i></button></div><div class="fxh"></div></td>
-    <td><input type="number" min="0" step="any" inputmode="decimal" value="${esc(l.qty)}" placeholder="0" oninput="ln(${i},'qty',this.value)"/></td>
-    <td><input type="number" min="0" step="any" inputmode="decimal" value="${esc(l.rate)}" placeholder="0.00" oninput="ln(${i},'rate',this.value)"/></td>
+    <td><input type="text" inputmode="decimal" autocomplete="off" value="${esc(l.qty)}" placeholder="0" onkeydown="numKey(event)" oninput="numOnly(this);ln(${i},'qty',this.value)"/></td>
+    <td><input type="text" inputmode="decimal" autocomplete="off" value="${esc(l.rate)}" placeholder="0.00" onkeydown="numKey(event)" oninput="numOnly(this);ln(${i},'rate',this.value)"/></td>
     <td class="n" id="lt${i}">0.00</td>
     <td><button class="btn sm" type="button" title="Remove" onclick="delLine(${i})"><i class="ti ti-x"></i></button></td></tr>`).join('');
   upd();
