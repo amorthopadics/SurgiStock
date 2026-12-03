@@ -730,8 +730,14 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 @media(min-width:1101px){#ov3.open{width:560px}}
 @media(min-width:901px) and (max-width:1100px){#ov3.open{width:480px}}
 /* ── WhatsApp send ── */
-.ib.jf-on{border-color:var(--teal);color:var(--teal);background:var(--teal-dim)}
-.ib.jf-warn{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);animation:pulse .9s ease infinite}
+.jf-ic,.jf-ic:hover{background:none;border:0;box-shadow:none;}
+.jf-ic.jf-on{color:var(--teal);}
+.jf-ic.jf-warn{color:var(--amber);animation:pulse .9s ease infinite;}
+#jf-link+.cache-ind{margin-left:0;}
+.jf-chip{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin-left:6px;}
+.jf-ic.jf-blink{color:var(--red)!important;animation:jfb .45s ease 8!important;}
+.jf-chip.jf-blink{animation:jfb .45s ease 8;}
+@keyframes jfb{50%{opacity:.15;transform:scale(1.25)}}
 .ib.wa{color:#25d366;border-color:rgba(37,211,102,.45)}
 .ib.wa:hover{background:rgba(37,211,102,.14);color:#25d366}
 .wa-ov{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:14px}
@@ -965,6 +971,8 @@ select.date-input option{background:var(--surface2);color:var(--text);}
     <button class="tab-btn active" type="button" data-t="new" title="New bill"><i class="ti ti-file-plus"></i><span>New bill</span></button>
     <button class="tab-btn" type="button" data-t="hist" title="Saved bills"><i class="ti ti-list-details"></i><span>Saved bills</span></button>
   </div>
+  <button class="ib jf-ic" id="jf-new" type="button" style="margin-left:auto" onclick="jfNew()"><i class="ti ti-file-code"></i></button>
+  <button class="ib jf-ic" id="jf-link" type="button" onclick="jfLink()"><i class="ti ti-link"></i></button>
   <button class="ib cache-ind warn" id="cache-ind" type="button" title="Master list (doctors / customers / vendors / items)"><i class="ti ti-database"></i></button>
 </div>
 
@@ -992,12 +1000,9 @@ select.date-input option{background:var(--surface2);color:var(--text);}
     <div class="mod-split">
       <div class="doc-center">
         <div class="doc-center-header">
-          <h3><i class="ti ti-list-details"></i>Saved bills <span class="badge purple" id="h-count">0</span></h3>
+          <h3><i class="ti ti-list-details"></i>Saved bills <span class="badge purple" id="h-count">0</span><span class="badge jf-chip" id="jf-chip"></span></h3>
           <div class="hdr-actions">
             <label class="srch"><i class="ti ti-search"></i><input id="h-q" placeholder="Search…" autocomplete="off" oninput="q=this.value;drawHist()"/></label>
-            <button class="ib" type="button" id="jf-btn" title="Auto-save to a JSON file" onclick="jfClick()"><i class="ti ti-file-check"></i></button>
-            <button class="ib" type="button" title="Export backup (JSON)" onclick="exportJSON()"><i class="ti ti-download"></i></button>
-            <button class="ib" type="button" title="Import backup (JSON)" onclick="$('imp').click()"><i class="ti ti-upload"></i></button>
             <button class="btn btn-primary btn-sm" type="button" onclick="newBill()"><i class="ti ti-plus"></i><span class="lbl">New bill</span></button>
           </div>
         </div>
@@ -1013,7 +1018,6 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 
 </div>
 
-<input type="file" id="imp" accept=".json,application/json" hidden onchange="importJSON(this)"/>
 <!-- WHATSAPP SEND -->
 <div class="wa-ov" id="wa-ov" role="dialog" aria-modal="true" aria-labelledby="wa-title"><div class="wa-box">
   <div class="wa-h"><i class="ti ti-brand-whatsapp lg"></i><span id="wa-title">Send bill on WhatsApp</span><button type="button" class="ib x" title="Close" aria-label="Close" onclick="waClose()"><i class="ti ti-x"></i></button></div>
@@ -1205,21 +1209,38 @@ const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(k===KEY||k===S
 const blank=()=>({id:'',type:'',party:'',optD:'',optH:'',contact:'',pat:'',other:'',date:today(),no:'',auto:true,ref:'',lines:[{item:'',qty:'',rate:''}],disc:'',dt:'pct',vat:'',vatSvc:false,svc:[],paid:'',pmode:'Cash',note:''});
 let saved=rd(KEY,[]),st=blank(),q='',armed=null,vid=null;
 
-/* ═══ AUTO-SAVE TO A JSON FILE ON THIS COMPUTER ═══
-   Pick a .json file once (button on "Saved bills"). After that every save / edit / delete / payment / import
-   rewrites that file automatically. Needs Chrome / Edge (desktop). The browser remembers the file; after
-   restarting the browser it may ask you to click the button once to allow access again. */
-const JF={h:null,ok:false,busy:false,again:false,t:0,warned:false};
-const JF_OK=!!(window.showSaveFilePicker&&window.indexedDB);
+/* ═══ JSON FILE ON THIS COMPUTER (Chrome / Edge) ═══
+   • Create new file  → pick where to keep it; it starts with the bills already saved here
+   • Link previous file → pick an existing file; its bills are merged in (no duplicates) and shown in Saved bills
+   While a file is linked every save / edit / delete / payment rewrites it automatically.
+   After the browser is restarted Chrome asks for permission once more — click the link icon to reconnect. */
+const JF={h:null,ok:false,busy:false,again:false,t:0,warned:false,bt:0};
+const JF_OK=!!(window.showSaveFilePicker&&window.showOpenFilePicker&&window.indexedDB);
+const JF_TYPES=[{description:'JSON file',accept:{'application/json':['.json']}}];
 function jfDB(){return new Promise((res,rej)=>{const r=indexedDB.open('mbill_files',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function jfStore(h){try{const d=await jfDB();return await new Promise(res=>{const tx=d.transaction('h','readwrite'),o=tx.objectStore('h');if(h)o.put(h,'json');else o.delete('json');tx.oncomplete=tx.onerror=()=>res();});}catch(e){}}
 async function jfLoad(){try{const d=await jfDB();return await new Promise(res=>{const g=d.transaction('h').objectStore('h').get('json');g.onsuccess=()=>res(g.result||null);g.onerror=()=>res(null);});}catch(e){return null;}}
 function jfUI(){
-  const b=$('jf-btn');if(!b)return;b.classList.remove('jf-on','jf-warn');
-  if(!JF_OK)b.title='Auto-save is not supported in this browser (use Chrome or Edge on a computer). Click to download a backup instead.';
-  else if(!JF.h)b.title='Link a JSON file — every save will update it automatically';
-  else if(JF.ok){b.classList.add('jf-on');b.title='Auto-saving to “'+JF.h.name+'” — click to change or stop';}
-  else{b.classList.add('jf-warn');b.title='Click to allow access to “'+JF.h.name+'” again';}
+  const n=$('jf-new'),l=$('jf-link'),c=$('jf-chip');if(!n||!l)return;
+  [n,l].forEach(b=>b.classList.remove('jf-on','jf-warn'));
+  let tn='Create a new JSON file for the bills',tl='Link a previous JSON file',ct='',cc='badge jf-chip';
+  if(!JF_OK){tn=tl='Saving to a JSON file needs Chrome or Edge on a computer';ct='';}
+  else if(JF.h&&JF.ok){n.classList.add('jf-on');l.classList.add('jf-on');tn='Linked to “'+JF.h.name+'” — click to create another new file';tl='Linked to “'+JF.h.name+'” — click to link a different file';ct='File: '+JF.h.name;cc+=' in';}
+  else if(JF.h){l.classList.add('jf-warn');tl='Click to reconnect “'+JF.h.name+'”';ct='File: '+JF.h.name+' · reconnect';cc+=' out';}
+  else{ct='No file linked';cc+=' red';}
+  n.title=tn;l.title=tl;
+  if(c){c.className=cc;c.textContent=ct;c.style.display=ct?'':'none';c.title=ct;}
+}
+function jfBlink(){
+  const els=['jf-new','jf-link','jf-chip'].map($).filter(Boolean);
+  els.forEach(e=>e.classList.remove('jf-blink'));void document.body.offsetWidth;
+  els.forEach(e=>e.classList.add('jf-blink'));
+  clearTimeout(JF.bt);JF.bt=setTimeout(()=>els.forEach(e=>e.classList.remove('jf-blink')),3800);
+}
+/* called by Save: tells the user (and blinks the icons) when no file is connected */
+function jfSaveNote(){
+  if(!JF_OK||(JF.h&&JF.ok))return '';
+  jfBlink();return JF.h?' — JSON file needs reconnecting':' — no JSON file linked';
 }
 function jfPayload(){return JSON.stringify({app:'manual_bills',version:1,savedAt:nowIso(),bills:saved,seq:rd(SEQ,{})},null,1);}
 function jfSchedule(){if(!JF.h)return;clearTimeout(JF.t);JF.t=setTimeout(jfWrite,0);}
@@ -1233,36 +1254,61 @@ async function jfWrite(){
   if(JF.busy){JF.again=true;return;}
   JF.busy=true;
   try{
-    if(!(await jfAllowed(true))){JF.ok=false;jfUI();if(!JF.warned){JF.warned=true;showToast('JSON file not updated — click the file button on “Saved bills” to allow access','error');}return;}
+    if(!(await jfAllowed(true))){JF.ok=false;jfUI();if(!JF.warned){JF.warned=true;jfBlink();showToast('JSON file not updated — click the link icon (top right) to reconnect','error');}return;}
     const w=await JF.h.createWritable();await w.write(jfPayload());await w.close();
     JF.ok=true;JF.warned=false;jfUI();
   }catch(e){JF.ok=false;jfUI();showToast('Could not write the JSON file: '+(e&&e.message||e),'error');}
   finally{JF.busy=false;if(JF.again){JF.again=false;jfSchedule();}}
 }
-/* bring in any bills that are in the file but missing here (e.g. browser data was cleared) */
-async function jfMerge(){
-  try{
-    const f=await JF.h.getFile(),txt=await f.text();if(!txt.trim())return 0;
-    const j=JSON.parse(txt),L=Array.isArray(j)?j:j.bills;if(!Array.isArray(L))return 0;
-    const ids=new Set(saved.map(x=>x.id)),nos=new Set(saved.map(x=>x.no));
-    const add=L.filter(b=>b&&b.id&&b.no&&Array.isArray(b.lines)&&TYPES[b.type]&&!ids.has(b.id)&&!nos.has(b.no));
-    if(add.length){const next=[...add,...saved];if(wr(KEY,next)){saved=next;add.forEach(b=>commitNo(b.no));drawHist();}}
-    if(j&&j.seq&&typeof j.seq==='object'){const c=rd(SEQ,{});Object.keys(j.seq).forEach(k=>{c[k]=Math.max(+c[k]||0,+j.seq[k]||0);});wr(SEQ,c);}
-    return add.length;
-  }catch(e){return 0;}
+async function jfRead(h){const t=await(await h.getFile()).text();return t.trim()?JSON.parse(t):{bills:[]};}
+/* merge the file's bills into the saved bills — same id = same bill (newer one wins) · same bill no. with another id = skipped */
+function jfApply(j){
+  const L=Array.isArray(j)?j:j&&j.bills;if(!Array.isArray(L))return null;
+  const ok=b=>b&&b.id&&b.no&&Array.isArray(b.lines)&&TYPES[b.type];
+  const ids=new Set(saved.map(x=>x.id)),nos=new Set(saved.map(x=>x.no)),newer=new Map(),add=[];let skip=0;
+  L.forEach(b=>{if(!ok(b))return;
+    if(ids.has(b.id)){const o=saved.find(x=>x.id===b.id);if(o&&String(b.updated||'')>String(o.updated||''))newer.set(b.id,b);}
+    else if(nos.has(b.no))skip++;
+    else{add.push(b);ids.add(b.id);nos.add(b.no);}});
+  if(add.length||newer.size){const next=[...add,...saved.map(x=>newer.get(x.id)||x)];if(!wr(KEY,next))return null;saved=next;add.forEach(b=>commitNo(b.no));drawHist();}
+  if(j&&j.seq&&typeof j.seq==='object'){const c=rd(SEQ,{});let ch=false;Object.keys(j.seq).forEach(k=>{const v=+j.seq[k]||0;if(v>(+c[k]||0)){c[k]=v;ch=true;}});if(ch)wr(SEQ,c);}
+  return {added:add.length,updated:newer.size,skipped:skip};
 }
-async function jfClick(){
-  if(!JF_OK){exportJSON();showToast('This browser cannot auto-save to a file — a backup was downloaded. Use Chrome or Edge on a computer for auto-save.','error');return;}
-  if(JF.h&&!JF.ok){
-    try{if(await jfAllowed(true)){JF.ok=true;const n=await jfMerge();jfSchedule();jfUI();showToast('Auto-save to “'+JF.h.name+'” is on'+(n?' · '+n+' bill(s) restored from the file':''),'success');return;}}catch(e){}
-    jfUI();return;
-  }
-  if(JF.h&&JF.ok&&!confirm('Auto-saving to “'+JF.h.name+'”.\n\nOK = stop and choose another file\nCancel = keep it as it is'))return;
+async function jfMerge(){try{return jfApply(await jfRead(JF.h));}catch(e){return null;}}
+function jfSummary(r){
+  if(!r)return '';const p=[];
+  if(r.added)p.push(r.added+' bill(s) loaded from the file');
+  if(r.updated)p.push(r.updated+' updated from the file');
+  if(r.skipped)p.push(r.skipped+' skipped (bill no. already exists)');
+  return p.length?' · '+p.join(' · '):'';
+}
+/* validate, attach, merge, then write everything back so file and app are identical */
+async function jfAttach(h){
+  let j;
+  try{j=await jfRead(h);}catch(e){showToast('“'+h.name+'” is not a Manual Bills JSON file','error');return false;}
+  if(!(Array.isArray(j)||(j&&Array.isArray(j.bills)))){showToast('“'+h.name+'” is not a Manual Bills JSON file','error');return false;}
+  JF.h=h;JF.ok=true;JF.warned=false;await jfStore(h);
+  const r=jfApply(j);await jfWrite();jfUI();
+  showToast('Linked to “'+h.name+'”'+jfSummary(r),'success');return true;
+}
+function jfGuard(){if(JF_OK)return true;showToast('Saving to a JSON file needs Chrome or Edge on a computer. Bills are still kept in this browser.','error');return false;}
+async function jfNew(){
+  if(!jfGuard())return;
+  if(JF.h&&!confirm('A file is already linked (“'+JF.h.name+'”).\n\nCreate a new file and switch to it?'))return;
   try{
-    const h=await window.showSaveFilePicker({suggestedName:'manual_bills.json',types:[{description:'JSON file',accept:{'application/json':['.json']}}]});
-    JF.h=h;JF.ok=true;JF.warned=false;await jfStore(h);
-    const n=await jfMerge();await jfWrite();jfUI();
-    showToast('Auto-save is on → '+h.name+(n?' · '+n+' bill(s) restored from the file':''),'success');
+    const h=await window.showSaveFilePicker({suggestedName:'manual_bills.json',types:JF_TYPES});
+    await jfAttach(h);
+  }catch(e){if(e&&e.name!=='AbortError')showToast('Could not create the file: '+(e.message||e),'error');}
+}
+async function jfLink(){
+  if(!jfGuard())return;
+  if(JF.h&&!JF.ok){   // linked earlier, only needs permission again
+    try{if(await jfAllowed(true)){JF.ok=true;const r=await jfMerge();jfSchedule();jfUI();showToast('Reconnected to “'+JF.h.name+'”'+jfSummary(r),'success');return;}}catch(e){}
+  }else if(JF.h&&!confirm('A file is already linked (“'+JF.h.name+'”).\n\nLink a different file instead?'))return;
+  try{
+    const [h]=await window.showOpenFilePicker({types:JF_TYPES,multiple:false});
+    if((await h.requestPermission({mode:'readwrite'}))!=='granted'){showToast('Allow edit access to the file so bills can be saved into it','error');return;}
+    await jfAttach(h);
   }catch(e){if(e&&e.name!=='AbortError')showToast('Could not link the file: '+(e.message||e),'error');}
 }
 async function jfInit(){
@@ -1610,7 +1656,7 @@ function save(pr){   // 0 = save · 1 = save & print · 2 = save & WhatsApp
   const next=old?saved.map(x=>x.id===b.id?b:x):[b,...saved];
   if(!wr(KEY,next)){if(w)w.close();return;}
   saved=next;commitNo(b.no);
-  showToast((old?'Updated: ':'Saved: ')+b.no,'success');
+  showToast((old?'Updated: ':'Saved: ')+b.no+jfSaveNote(),'success');
   if(pr)printBill(b,w);
   st=blank();drawForm();drawHist();
   if(wa)waOpen(b.id);
@@ -1656,25 +1702,12 @@ function addPay(){
   const next=saved.map(x=>x.id===b.id?{...x,paid:r2((+x.paid||0)+a),pmode:$('pp-m').value,updated:nowIso()}:x);
   if(!wr(KEY,next))return;saved=next;drawHist();openView(b.id);showToast('Payment added','success');
 }
-/* backup */
-function exportJSON(){
-  const blob=new Blob([JSON.stringify({bills:saved,seq:rd(SEQ,{})},null,1)],{type:'application/json'});
-  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='manual_bills_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000);
-}
-function importJSON(inp){
-  const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const j=JSON.parse(r.result),L=Array.isArray(j)?j:j.bills;if(!Array.isArray(L))throw 0;
-    const ids=new Set(saved.map(x=>x.id)),nos=new Set(saved.map(x=>x.no));const add=L.filter(b=>b&&b.id&&b.no&&Array.isArray(b.lines)&&TYPES[b.type]&&!ids.has(b.id)&&!nos.has(b.no));
-    const next=[...add,...saved];if(!wr(KEY,next))return;saved=next;add.forEach(b=>commitNo(b.no));drawHist();showToast(add.length+' bill(s) imported','success');}
-    catch(e){showToast('That file is not a Manual Bills backup','error');}inp.value='';};
-  r.readAsText(f);
-}
 
 /* ═══ TABS ═══ */
 function switchTab(k){
   document.querySelectorAll('#tab-nav .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.t===k));
   $('tab-new').classList.toggle('on',k==='new');$('tab-hist').classList.toggle('on',k==='hist');
-  if(k==='hist')drawHist();else closeView();
+  if(k==='hist'){drawHist();if(JF.h&&JF.ok)jfMerge();}else closeView();
 }
 document.querySelectorAll('#tab-nav .tab-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.t)));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeView();});
