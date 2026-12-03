@@ -790,6 +790,9 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 .nobox .bw-f input{font-family:var(--mono);font-weight:600;color:var(--accent)}
 .nobox .ib{width:34px;height:34px}
 .r3{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:8px}
+.r2{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+.rp{display:grid;grid-template-columns:1.2fr .8fr 1.5fr;gap:8px}
+@media(max-width:1100px){.rp{grid-template-columns:repeat(2,minmax(0,1fr))}.rp>:last-child{grid-column:1/-1}}
 .r4{display:grid;grid-template-columns:1.3fr 1fr 1fr .9fr;gap:8px}@media(max-width:1100px){.r4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .om input[type=checkbox]{width:auto;accent-color:var(--accent);padding:0}
 .om textarea{resize:vertical;min-height:44px}
@@ -854,7 +857,7 @@ select.date-input option{background:var(--surface2);color:var(--text);}
   .prevcard .doc-center-header .hdr-actions{flex:1;justify-content:center;margin:0}
 }
 @media(max-width:560px){
-  .r3,.r4{grid-template-columns:minmax(0,1fr)}
+  .r2,.r3,.r4,.rp{grid-template-columns:minmax(0,1fr)}
   .nobox .bw-f{width:150px}
   .hdr-actions .btn .lbl{display:none}
   .srch input{width:100px}
@@ -894,11 +897,20 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 @media(max-width:700px){:is(#pr,#pv,#pv2) .inv .ihd{padding-bottom:36px}}
 :is(#pr,#pv,#pv2) .inv .ino span:first-child{font-weight:700}
 :is(#pr,#pv,#pv2) .inv .ino b{font-weight:600}
-:is(#pr,#pv,#pv2) .inv .imeta{justify-content:space-between}
-:is(#pr,#pv,#pv2) .inv .imeta .ibox:first-child{flex:0 1 52%}
-:is(#pr,#pv,#pv2) .inv .imeta .ibox:last-child{flex:0 0 32%}
+/* the two boxes are dynamic: the right one hugs its content (date · MR · patient · bed/ward…) and grows when the data is long,
+   the left one takes whatever room is left; if both are long they shrink together and the text wraps */
+:is(#pr,#pv,#pv2) .inv .imeta{align-items:stretch}
+:is(#pr,#pv,#pv2) .inv .imeta .ibox{min-width:0;overflow-wrap:anywhere}
+:is(#pr,#pv,#pv2) .inv .imeta .il{flex:1 1 auto}
+:is(#pr,#pv,#pv2) .inv .imeta .ir{flex:0 1 auto;min-width:170px;max-width:62%}
 :is(#pr,#pv,#pv2) .inv table.mt{border:0}
-:is(#pr,#pv,#pv2) .inv .imeta .ibox:last-child table.mt td:first-child{width:1%;white-space:nowrap;padding-right:16px}
+:is(#pr,#pv,#pv2) .inv .irow{display:flex;align-items:flex-start;gap:6px;padding:2px 0;font-size:12px;line-height:1.4}
+:is(#pr,#pv,#pv2) .inv .irow>span{min-width:0}
+:is(#pr,#pv,#pv2) .inv .irow .ii{flex:none;width:14px;height:14px;margin-top:2px}
+:is(#pr,#pv,#pv2) .inv .irow.chips{flex-wrap:wrap;gap:2px 14px}
+:is(#pr,#pv,#pv2) .inv .irow .ci{display:inline-flex;align-items:flex-start;gap:5px;min-width:0}
+:is(#pr,#pv,#pv2) .inv .ilb .ipn{min-width:0}
+:is(#pr,#pv,#pv2) .inv .ilb>span:first-child{flex:none;white-space:nowrap}
 :is(#pr,#pv,#pv2) .inv table.mt td{border:0;padding:2px 0;font-size:12px}
 :is(#pr,#pv,#pv2) .inv table.mt td:first-child{width:38%;font-weight:700}
 :is(#pr,#pv,#pv2) .inv table.it{border:1px solid #000;margin-bottom:10px}
@@ -1187,7 +1199,7 @@ function optFieldHTML(key,kind,off){
 }
 const rd=(k,d)=>{try{const j=JSON.parse(localStorage.getItem(k));return j==null?d:j}catch(e){return d}};
 const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){showToast('Not saved — browser storage is full','error');return false}};
-const blank=()=>({id:'',type:'',party:'',optD:'',optH:'',contact:'',date:today(),no:'',auto:true,ref:'',lines:[{item:'',qty:'',rate:''}],disc:'',dt:'pct',vat:'',vatSvc:false,svc:[],paid:'',pmode:'Cash',note:''});
+const blank=()=>({id:'',type:'',party:'',optD:'',optH:'',contact:'',pat:'',other:'',date:today(),no:'',auto:true,ref:'',lines:[{item:'',qty:'',rate:''}],disc:'',dt:'pct',vat:'',vatSvc:false,svc:[],paid:'',pmode:'Cash',note:''});
 let saved=rd(KEY,[]),st=blank(),q='',armed=null,vid=null;
 
 /* ═══ NEW NAMES / ITEMS / CHARGES → saved to the Master sheet exactly like Master & Bills do
@@ -1304,7 +1316,7 @@ function calc(b){
 const stOf=(b,t)=>{t=t||calc(b);return t.total>0&&t.bal<=.005?['paid','Paid']:t.paid>0?['part','Partial']:['unpaid','Unpaid'];};
 function curBill(){
   const lines=st.lines.filter(l=>l.item.trim()||l.qty!==''||l.rate!=='').map(l=>({item:l.item.trim(),qty:+l.qty||0,rate:+l.rate||0}));
-  return{id:st.id,type:st.type,party:st.party.trim(),optD:(st.optD||'').trim(),optH:(st.optH||'').trim(),contact:(st.contact||'').trim(),date:st.date||today(),no:st.auto?nextNo(st.type,st.date):st.no.trim(),ref:st.ref.trim(),lines,
+  return{id:st.id,type:st.type,party:st.party.trim(),optD:(st.optD||'').trim(),optH:(st.optH||'').trim(),contact:(st.contact||'').trim(),pat:(st.pat||'').trim(),other:(st.other||'').trim(),date:st.date||today(),no:st.auto?nextNo(st.type,st.date):st.no.trim(),ref:st.ref.trim(),lines,
     disc:+st.disc||0,dt:st.dt,vat:+st.vat||0,vatSvc:!!st.vatSvc,
     svc:st.svc.filter(s=>(+s.v||0)>0).map(s=>({desc:s.desc.trim()||'Add Charges',t:s.t,v:+s.v})),
     paid:+st.paid||0,pmode:st.pmode,note:st.note.trim()};
@@ -1317,6 +1329,33 @@ const totsHTML=(b,t,always)=>
   +`<div class="g"><span>Total ${CUR}</span><b>${money(t.total)}</b></div>`
   +(always||t.paid?`<div><span>Paid</span><b>${money(t.paid)}</b></div><div><span>Balance due</span><b>${money(t.bal)}</b></div>`:'');
 
+/* ═══ ICONS ON THE BILL — inline SVG (Tabler outline paths) with plain attributes, so they print and land in the PDF / WhatsApp file
+   exactly as on screen (an icon-font would be missing in the print window and the PDF) ═══ */
+const SVGP={
+  doctor:'<path d="M6 4h-1a2 2 0 0 0 -2 2v3.5h0a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0 -2 -2h-1"/><path d="M8 15a6 6 0 1 0 12 0v-3"/><path d="M11 3v2"/><path d="M6 3v2"/><path d="M20 10m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/>',
+  hospital:'<path d="M3 21l18 0"/><path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16"/><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"/><path d="M10 9l4 0"/><path d="M12 7l0 4"/>',
+  calendar:'<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M11 15h1"/><path d="M12 15v3"/>',
+  patient:'<path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h.5"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296z"/>',
+  mr:'<path d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"/><path d="M9 10m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 8l2 0"/><path d="M15 12l2 0"/><path d="M7 16l10 0"/>',
+  bed:'<path d="M7 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M22 17v-3h-20"/><path d="M2 8v9"/><path d="M12 14h10v-2a3 3 0 0 0 -3 -3h-7v5z"/>',
+  ward:'<path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/>',
+  room:'<path d="M14 12v.01"/><path d="M3 21h18"/><path d="M6 21v-16a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v16"/>',
+  info:'<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/>'
+};
+const SVGT={doctor:'Doctor',hospital:'Hospital',calendar:'Date',patient:'Patient',mr:'MR No',bed:'Bed',ward:'Ward',room:'Room',info:'Details'};
+const ico=k=>`<svg class="ii" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${SVGT[k]}"><title>${SVGT[k]}</title>${SVGP[k]||SVGP.info}</svg>`;
+const irow=(k,v)=>`<div class="irow">${ico(k)}<span>${esc(v)}</span></div>`;
+/* "Other details" is ONE free-text field. Separate items with commas — "Bed 12, Ward Surgical, Room 3".
+   Bed / Ward / Room get their own icon (the word itself is dropped); anything else gets a plain info icon. */
+function otherItems(t){
+  return String(t||'').split(/[,;|\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>{
+    const m=/^(bed|ward|room|cabin)(?![a-z])/i.exec(x);
+    if(!m)return{k:'info',v:x};
+    const k=m[1].toLowerCase()==='cabin'?'room':m[1].toLowerCase();
+    return{k,v:x.replace(/^(bed|ward|room|cabin)\s*(no\.?|number|name|#)?\s*[:\-–.]?\s*/i,'').trim()||x};
+  });
+}
+
 /* ═══ INVOICE DOCUMENT (screen preview + print + PDF share the same markup) ═══ */
 function docHTML(b,full){
   const T=TYPES[b.type]||TYPES.customer,t=calc(b),s=stOf(b,t);
@@ -1324,8 +1363,8 @@ function docHTML(b,full){
   const ft=[[CO_PHONE&&'Ph: '+CO_PHONE,CO_EMAIL&&'Email: '+CO_EMAIL].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>');
   return `<div class="inv"><div class="ihd${String(b.no).length>24?' hl':''}"><div class="ico">${CO_LOGO?`<img class="ilogo" src="${esc(CO_LOGO)}" alt="">`:''}<div><div class="icn">${esc(CO)}</div>${CO_TAG?`<div class="itag">${esc(CO_TAG)}</div>`:''}${contact?`<div class="itag">${contact}</div>`:''}</div></div>
   <div class="itt"><div class="ititle">${T.title}</div><div class="ist">${s[1].toUpperCase()}</div></div><div class="ino"><span>${b.type==='vendor'?'Bill No':'Invoice No'}</span><b>${esc(b.no)}</b></div></div>
-  <div class="ibody">${CO_LOGO?`<img class="iwm" src="${esc(CO_LOGO)}" alt="">`:''}<div class="imeta"><div class="ibox"><div class="ilb"><span>${T.to} ·</span><span class="ipn">${esc(b.party||'—')}</span></div>${b.contact?`<div class="ct">${esc(b.contact)}</div>`:''}${optOf(b).map(o=>`<div><b>${o[0]}:</b> ${esc(o[1])}</div>`).join('')}</div>
-  <div class="ibox"><table class="mt"><tr><td>Date</td><td>${esc(b.date)}</td></tr>${b.ref?`<tr><td>MR No</td><td>${esc(b.ref)}</td></tr>`:''}</table></div></div>
+  <div class="ibody">${CO_LOGO?`<img class="iwm" src="${esc(CO_LOGO)}" alt="">`:''}<div class="imeta"><div class="ibox il"><div class="ilb"><span>${T.to} ·</span><span class="ipn">${esc(b.party||'—')}</span></div>${b.contact?`<div class="ct">${esc(b.contact)}</div>`:''}${optOf(b).map(o=>irow(o[0]==='Doctor'?'doctor':'hospital',o[1])).join('')}</div>
+  <div class="ibox ir">${irow('calendar',b.date)}${b.ref?irow('mr',b.ref):''}${b.pat?irow('patient',b.pat):''}${otherItems(b.other).length?`<div class="irow chips">${otherItems(b.other).map(x=>`<span class="ci">${ico(x.k)}<span>${esc(x.v)}</span></span>`).join('')}</div>`:''}</div></div>
   <table class="it"><thead><tr><th style="width:32px">#</th><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${
     b.lines.length?b.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.item)}</td><td class="n">${l.qty}</td><td class="n">${money(l.rate)}</td><td class="n">${money(r2(l.qty*l.rate))}</td></tr>`).join(''):'<tr><td>1</td><td>&nbsp;</td><td class="n"></td><td class="n"></td><td class="n"></td></tr>'}</tbody></table>
   <div class="ibot"><div class="iwords"><div class="w"><b>Amount in words</b>${esc(amtWords(t.total))}</div>${b.note?`<div class="w"><b>Notes</b><div class="nt">${esc(b.note)}</div></div>`:''}${t.paid?`<div class="pay"><b>Payment</b>${money(t.paid)} received · ${esc(b.pmode||'')}</div>`:''}</div>
@@ -1343,7 +1382,7 @@ function printBill(b,w){
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc((b.type==='vendor'?'Bill ':'Invoice ')+b.no)+'</title><style>'+css+
   '@page{size:A4;margin:8mm}html,body{margin:0;height:auto;background:#fff}#pr{display:block}'+
   '@media screen{#pr{max-width:794px;margin:0 auto;padding:12px}.pbtn{display:block;margin:12px auto;padding:10px 22px;font:600 15px Arial,sans-serif;border:0;border-radius:8px;background:#0550ae;color:#fff!important}}'+
-  '@media screen and (max-width:700px){#pr .inv .ihd,#pr .inv .ibot,#pr .inv .imeta{flex-direction:column!important}#pr .inv .tot{width:100%!important}#pr .inv .itt{text-align:left!important}#pr .inv .imeta .ibox{flex:none!important}#pr .inv .ihd{padding-bottom:36px!important}}'+
+  '@media screen and (max-width:700px){#pr .inv .ihd,#pr .inv .ibot,#pr .inv .imeta{flex-direction:column!important}#pr .inv .tot{width:100%!important}#pr .inv .itt{text-align:left!important}#pr .inv .imeta .ibox{flex:none!important;min-width:0!important;max-width:none!important}#pr .inv .ihd{padding-bottom:36px!important}}'+
   '@media print{.pbtn{display:none!important}}</style></head><body>'+
   '<button class="pbtn" onclick="window.print()">Print / Save as PDF</button><div id="pr">'+html+'</div>'+
   '<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>');
@@ -1367,10 +1406,17 @@ function drawForm(){
     <span class="bt-l">Bill to <span class="req">*</span></span><div class="bw-caps${st.type?'':' need'}" id="caps">${BILLTO.map(k=>`<button type="button" class="bw-cap${st.type===k?' on':''}" data-k="${k}" onclick="setType('${k}')"><i class="ti ${T[k].i}"></i>${T[k].l}</button>`).join('')}</div>
     <label class="bw-d" title="Bill date"><i class="ti ti-calendar"></i><input type="date" id="f-date" value="${esc(st.date)}" oninput="set('date',this.value)"/></label></div>
   <div class="mb">
-    <div class="${st.type==='customer'||st.type==='vendor'?'r4':'r3'}">
+    <div class="${st.type==='customer'||st.type==='vendor'?'r3':'r2'}">
       <div class="bw-f"><i class="ti ${st.type?TY(st.type).i:'ti-user'}"></i><input id="f-party" data-cb="party" ${st.type?'':'disabled '}value="${esc(st.party)}" placeholder="${st.type?'Select or type '+TY(st.type).l.toLowerCase()+' name…':'Select Bill to first…'}" autocomplete="off" oninput="set('party',this.value)" onchange="partyChanged(this.value)"/><button type="button" class="cb-arrow" tabindex="-1" aria-label="Show list" title="Show list"${st.type?'':' disabled'}><i class="ti ti-chevron-down"></i></button></div>
       ${!st.type?optFieldHTML('optH','hospital',true):st.type==='doctor'?optFieldHTML('optH','hospital'):st.type==='hospital'?optFieldHTML('optD','doctor'):optFieldHTML('optD','doctor')+optFieldHTML('optH','hospital')}
-      <div class="bw-f"><i class="ti ti-id"></i><input id="f-ref" value="${esc(st.ref)}" placeholder="MR No." autocomplete="off" oninput="set('ref',this.value)"/></div>
+    </div>
+    <div>
+      <div class="rp">
+        <div class="bw-f"><i class="ti ti-user-heart"></i><input id="f-pat" value="${esc(st.pat)}" placeholder="Patient name" autocomplete="off" oninput="set('pat',this.value)"/></div>
+        <div class="bw-f"><i class="ti ti-id"></i><input id="f-ref" value="${esc(st.ref)}" placeholder="MR No." autocomplete="off" oninput="set('ref',this.value)"/></div>
+        <div class="bw-f"><i class="ti ti-bed"></i><input id="f-other" value="${esc(st.other)}" placeholder="Other details — bed, ward…" title="Bed 12, Ward Surgical, Room 3" autocomplete="off" oninput="set('other',this.value)"/></div>
+      </div>
+      <div class="hint" style="margin-top:4px"><i class="ti ti-info-circle"></i> Other details: separate with commas, e.g. <b>Bed 12, Ward Surgical</b> — Bed, Ward and Room show as icons on the bill.</div>
     </div>
 
     <div>
@@ -1501,17 +1547,17 @@ function save(pr){   // 0 = save · 1 = save & print · 2 = save & WhatsApp
 /* ═══ SAVED BILLS ═══ */
 const stb=s=>`<span class="stb ${s[0]}">${s[1]}</span>`;
 function drawHist(){
-  const L=saved.filter(b=>match(q,[b.no,b.party,b.date,TY(b.type).l,b.ref,optOf(b).map(o=>o[1]).join(' '),b.lines.map(l=>l.item).join(' ')].join(' '))).sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no));
+  const L=saved.filter(b=>match(q,[b.no,b.party,b.date,TY(b.type).l,b.ref,b.pat,b.other,optOf(b).map(o=>o[1]).join(' '),b.lines.map(l=>l.item).join(' ')].join(' '))).sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no));
   $('h-count').textContent=saved.length;
   let rec=0,pay=0;saved.forEach(b=>{const t=calc(b);if(b.type==='vendor')pay+=t.bal;else rec+=t.bal;});
   $('h-body').innerHTML=`<div class="kpis"><span class="log-stat-chip"><i class="ti ti-arrow-up-right"></i>To receive <b>${CUR} ${money(rec)}</b></span><span class="log-stat-chip"><i class="ti ti-arrow-down-left"></i>To pay <b>${CUR} ${money(pay)}</b></span></div>`
-  +(L.length?`<table class="log-table"><thead><tr><th>Bill no</th><th>Date</th><th>Name</th><th>Type</th><th class="n">Total</th><th class="n">Paid</th><th class="n">Balance</th><th>Status</th><th></th></tr></thead><tbody>${L.map(b=>{const t=calc(b);return `<tr class="row" onclick="openView('${b.id}')"><td class="txn-mono">${esc(b.no)}</td><td>${esc(b.date)}</td><td><strong>${esc(b.party)}</strong>${optOf(b).length?`<div class="hint">${optOf(b).map(o=>o[0]+': '+esc(o[1])).join(' · ')}</div>`:''}</td><td>${TY(b.type).l}</td><td class="n">${money(t.total)}</td><td class="n">${money(t.paid)}</td><td class="n">${money(t.bal)}</td><td>${stb(stOf(b,t))}</td>
+  +(L.length?`<table class="log-table"><thead><tr><th>Bill no</th><th>Date</th><th>Name</th><th>Type</th><th class="n">Total</th><th class="n">Paid</th><th class="n">Balance</th><th>Status</th><th></th></tr></thead><tbody>${L.map(b=>{const t=calc(b);return `<tr class="row" onclick="openView('${b.id}')"><td class="txn-mono">${esc(b.no)}</td><td>${esc(b.date)}</td><td><strong>${esc(b.party)}</strong>${optOf(b).length||b.pat?`<div class="hint">${optOf(b).concat(b.pat?[['Patient',b.pat]]:[]).map(o=>o[0]+': '+esc(o[1])).join(' · ')}</div>`:''}</td><td>${TY(b.type).l}</td><td class="n">${money(t.total)}</td><td class="n">${money(t.paid)}</td><td class="n">${money(t.bal)}</td><td>${stb(stOf(b,t))}</td>
     <td class="acts" onclick="event.stopPropagation()"><span class="act-btns"><button class="ib sm wa" title="Send on WhatsApp" onclick="waOpen('${b.id}')"><i class="ti ti-brand-whatsapp"></i></button><button class="ib sm" title="Print" onclick="printSaved('${b.id}')"><i class="ti ti-printer"></i></button><button class="ib sm" title="Edit" onclick="editBill('${b.id}')"><i class="ti ti-pencil"></i></button><button class="ib sm" title="Duplicate" onclick="dupBill('${b.id}')"><i class="ti ti-copy"></i></button><button class="ib sm dng${armed===b.id?' armed':''}" id="del-${b.id}" title="${armed===b.id?'Click again to confirm':'Delete'}" onclick="delBill('${b.id}')"><i class="ti ti-trash"></i></button></span></td></tr>`;}).join('')}</tbody></table>`
   :`<div class="doc-center-placeholder"><i class="ti ti-file-invoice"></i><span>${saved.length?'No bill matches your search.':'No bills yet — create the first one from “New bill”.'}</span></div>`);
 }
 function printSaved(id){const b=saved.find(x=>x.id===id);if(!b)return;const w=window.open('','_blank');printBill(b,w);}
 function toForm(b){
-  return{id:b.id,type:b.type,party:b.party,optD:(optOf(b).find(o=>o[0]==='Doctor')||[])[1]||'',optH:(optOf(b).find(o=>o[0]==='Hospital')||[])[1]||'',contact:b.contact||'',date:b.date,no:b.no,auto:false,ref:b.ref||'',
+  return{id:b.id,type:b.type,party:b.party,optD:(optOf(b).find(o=>o[0]==='Doctor')||[])[1]||'',optH:(optOf(b).find(o=>o[0]==='Hospital')||[])[1]||'',contact:b.contact||'',pat:b.pat||'',other:b.other||'',date:b.date,no:b.no,auto:false,ref:b.ref||'',
     lines:b.lines.map(l=>({item:l.item,qty:String(l.qty),rate:String(l.rate)})),disc:b.disc?String(b.disc):'',dt:b.dt||'pct',vat:b.vat?String(b.vat):'',vatSvc:!!b.vatSvc,
     svc:(b.svc||[]).map(s=>({desc:s.desc,t:s.t,v:String(s.v)})),paid:b.paid?String(b.paid):'',pmode:b.pmode||'Cash',note:b.note||''};
 }
