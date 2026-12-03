@@ -611,6 +611,7 @@ select.date-input option{background:var(--surface2);color:var(--text);}
 .mh .ttl{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.mh .ttl i{font-size:18px;color:var(--accent)}
 .mh .chips{flex:1 1 0;min-width:0}.mh .x{margin-left:auto}
 .hint{font-size:11px;color:var(--text3)}
+.rp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.fg .w2{grid-column:1/-1}
@@ -641,13 +642,13 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .panel .dd{display:none}.panel.pick .dd{display:block}.panel.pick .lines{display:none}.panel .lines{display:block}
 .panel .ln.none{padding:30px 12px}
 .lines{overflow:hidden}
-.ln{display:grid;grid-template-columns:minmax(0,1fr) 78px 100px 34px;grid-template-areas:"it stk qty x";gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border)}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 78px 100px auto;grid-template-areas:"it stk qty x";gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border)}
 .ln:last-child{border-bottom:0}
 .ln.hd{background:var(--bg3);color:var(--text2);font-size:12px;font-weight:600;padding:10px 12px}
 .ln .it{min-width:0;grid-area:it}.ln .it b{display:block;font-weight:500;overflow-wrap:anywhere}.ln .it small{color:var(--text2);font-size:11px}
 .ln .it .badge{margin-left:6px}
 .ln .stk{text-align:right;font-family:var(--mono);grid-area:stk}.ln .stk .sl{display:none;font-family:var(--font);color:var(--text2);font-size:11px;margin-right:6px}
-.ln .qc{grid-area:qty}.ln .rm{grid-area:x}
+.ln .qc{grid-area:qty}.ln .rbs{grid-area:x;display:flex;gap:4px;justify-content:flex-end}
 .ln .qc input{font-family:var(--mono);padding:6px 9px}
 .ln .qc input.bad{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-dim)}
 .ln .qc input[readonly]{opacity:.65;cursor:default}
@@ -896,10 +897,14 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
       <div class="fi"><i class="ti fic" id="f-plbl"></i><div class="cb" id="f-pcb"></div></div>
       <div class="fi" id="f-od" style="display:none"><i class="ti ti-stethoscope fic"></i><div class="cb" id="f-odcb"></div></div>
       <div class="fi" id="f-oh" style="display:none"><i class="ti ti-building-hospital fic"></i><div class="cb" id="f-ohcb"></div></div>
-      <div class="fi"><i class="ti ti-notes fic"></i><input id="f-note" placeholder="Note…" title="Reference / Note" aria-label="Reference / Note" autocomplete="off"/></div>
-      <div class="fi" id="f-pt" style="display:none"><i class="ti ti-user-heart fic"></i><input id="f-pat" placeholder="Patient name" title="Patient name" aria-label="Patient name" autocomplete="off"/></div>
-      <div class="fi" id="f-ot" style="display:none"><i class="ti ti-bed fic"></i><input id="f-other" placeholder="Other details — bed, ward…" title="Bed 12, Ward Surgical, Room 3" aria-label="Other details" autocomplete="off"/></div>
-      <div class="hint w2" id="f-hint" style="display:none"><i class="ti ti-info-circle"></i> Other details: separate with commas, e.g. <b>Bed 12, Ward Surgical</b> — Bed, Ward and Room show as icons on the bill.</div>
+      <div class="fi" id="f-nw"><i class="ti ti-notes fic"></i><input id="f-note" placeholder="Note…" title="Reference / Note" aria-label="Reference / Note" autocomplete="off"/></div>
+    </div>
+    <div id="f-pw" style="display:none">
+      <div class="rp" id="f-rp">
+        <div class="fi" id="f-pt"><i class="ti ti-user-heart fic"></i><input id="f-pat" placeholder="Patient name" title="Patient name" aria-label="Patient name" autocomplete="off"/></div>
+        <div class="fi" id="f-ot"><i class="ti ti-bed fic"></i><input id="f-other" placeholder="Other details — bed, ward…" title="Bed 12, Ward Surgical, Room 3" aria-label="Other details" autocomplete="off"/></div>
+      </div>
+      <div class="hint" style="margin-top:4px"><i class="ti ti-info-circle"></i> Other details: separate with commas, e.g. <b>Bed 12, Ward Surgical</b> — Bed, Ward and Room show as icons on the bill.</div>
     </div>
     <div class="pick">
       <div class="sbox fs" id="f-sbox">
@@ -1488,13 +1493,12 @@ function openForm(t,id){
   {const ph=out?'MR No.':'Note…';$('f-note').placeholder=ph;$('f-note').title=$('f-note').ariaLabel=out?'MR No.':'Reference / Note';
    $('f-note').value=o?(out?noteParse(o.note).mr:o.note):'';
    const np=o&&out?noteParse(o.note):null;$('f-pat').value=np?np.p:'';$('f-other').value=np?np.o:'';
-   ['f-pt','f-ot','f-hint'].forEach(i=>$(i).style.display=out?'':'none');}
+   $('f-pw').style.display=out?'':'none';{const rp=$('f-rp'),nw=$('f-nw');if(out)rp.insertBefore(nw,$('f-ot'));else $('f-pcb').closest('.fg').appendChild(nw);}}
   $('f-search').value='';resetFilters();setSearch(false,false);
   drawPartyBlock();
-  $('ov').querySelector('.om').classList.toggle('locked',edit);
-  ['f-store','f-date','f-today','f-note','f-pat','f-other'].forEach(id=>$(id).disabled=edit);
-  if(pcomb&&pcomb.input)pcomb.input.disabled=edit||(out&&!draft.ptype);
-  if(edit)[ocD,ocH].forEach(c=>{if(c&&c.input)c.input.disabled=true;});
+  $('ov').querySelector('.om').classList.remove('locked');
+  ['f-store','f-date','f-today','f-note','f-pat','f-other'].forEach(id=>$(id).disabled=false);
+  if(pcomb&&pcomb.input)pcomb.input.disabled=(out&&!draft.ptype);
   renderLines();mountOv();if(draft.lines.length)setMode('lines');else showDD();updPick();
   $('f-types').dataset.sig=types.map(t=>t.k).join('|');
   pullLatest(true);
@@ -1536,7 +1540,7 @@ function drawOpt(){
     const c=combo($(host),{ph:(k==='H'&&!t)?'Optional — select Bill to first':L+' (optional)',empty:'No '+kind+'s yet — type a name to add one',addLabel:kind,onOpen:()=>pullLatest(),
       list:()=>partyList(kind),add:n=>addParty(kind,n),onPick:p=>{d['opt'+k]=p;}});
     if(d['opt'+k])c.set(d['opt'+k]);
-    c.input.disabled=!!d.id||!out||(k==='H'&&!t);c.input.setAttribute('aria-label',L+' (optional)');return c;};
+    c.input.disabled=!out||(k==='H'&&!t);c.input.setAttribute('aria-label',L+' (optional)');return c;};
   ocD=mk('D','f-odcb');ocH=mk('H','f-ohcb');
 }
 function drawPartyBlock(){
@@ -1637,16 +1641,14 @@ const retLabel=()=>formType==='out'?'Returned':'Claim / Damaged';
 function renderLines(){
   if(!draft)return;
   const ed=!!draft.id,sm=stockMap(draft.id),sa=ed?stockMap():sm,store=$('f-store').value,canRet=ed&&!isRec(draft.src);
-  const tag=l=>l.mode==='edit'?'<span class="badge out">Editing</span>':l.mode==='ret'?'<span class="badge in">'+retLabel()+'</span>':'';
-  $('lines').innerHTML=draft.lines.length?(ed?'<div class="lnhint"><i class="ti ti-lock"></i>Locked — tap ✎ beside a quantity to edit the order'+(canRet?' or record '+(formType==='out'?'a return':'a claim / damaged')+'.':'.')+'</div>':'')
+  const tag=l=>l.mode==='ret'?'<span class="badge in">'+retLabel()+'</span>':'';
+  $('lines').innerHTML=draft.lines.length?(ed&&canRet?'<div class="lnhint"><i class="ti ti-info-circle"></i>Change quantities, add or remove items — or tap <i class="ti ti-arrow-back-up"></i> to record '+(formType==='out'?'a return':'a claim / damaged')+'.</div>':'')
     +`<div class="ln hd"><span>Item</span><span style="text-align:right">In stock</span><span>Qty</span><span></span></div>`
     +draft.lines.map((l,n)=>`<div class="ln">
       <div class="it"><b>${esc(l.label)}</b><small>${esc(l.domain)}</small>${tag(l)}</div>
       <div class="stk"><span class="sl">In stock</span>${((formType==='in'&&ed)?sa:sm)[stockKey(store,l.itemId)]||0}</div>
-      <div class="qc"><input type="text" inputmode="numeric" data-int autocomplete="off" value="${l.qty}" data-n="${n}" aria-label="Quantity" onwheel="this.blur()" ${ed&&!l.mode?'readonly tabindex="-1"':''}/></div>
-      ${ed?`<button type="button" class="ib rm" data-pe="${n}" title="${l.mode?'Cancel change':'Edit'}" aria-label="${l.mode?'Cancel change':'Edit'}"><i class="ti ${l.mode?'ti-x':'ti-pencil'}"></i></button>`
-          :`<button type="button" class="ib rm" data-rm="${n}" title="Remove" aria-label="Remove"><i class="ti ti-x"></i></button>`}</div>`
-      +(l.pick?`<div class="lnch"><span>Choose:</span><button type="button" class="btn btn-ghost btn-sm" data-ch="edit" data-n="${n}"><i class="ti ti-pencil"></i>Edit order</button>${canRet?`<button type="button" class="btn btn-ghost btn-sm" data-ch="ret" data-n="${n}"><i class="ti ti-arrow-back-up"></i>${retLabel()}</button>`:''}</div>`:'')).join('')
+      <div class="qc"><input type="text" inputmode="numeric" data-int autocomplete="off" value="${l.qty}" data-n="${n}" aria-label="Quantity" onwheel="this.blur()"/></div>
+      <span class="rbs">${ed&&canRet&&l.orig!==undefined?`<button type="button" class="ib rm" data-pe="${n}" title="${l.mode==='ret'?'Cancel '+retLabel().toLowerCase():retLabel()}" aria-label="${retLabel()}"><i class="ti ${l.mode==='ret'?'ti-x':'ti-arrow-back-up'}"></i></button>`:''}${l.mode==='ret'?'':`<button type="button" class="ib rm" data-rm="${n}" title="Remove" aria-label="Remove"><i class="ti ti-x"></i></button>`}</span></div>`).join('')
     :'<div class="ln none">Search above and tick the items to add</div>';
   checkWarn();
   $('t-lines').innerHTML='<i class="ti ti-shopping-cart"></i>Order ('+draft.lines.length+')';
@@ -1662,7 +1664,7 @@ $('lines').addEventListener('click',e=>{
   const b=e.target.closest('[data-rm]');if(b){draft.lines.splice(+b.dataset.rm,1);renderLines();return;}
   const pe=e.target.closest('[data-pe]');
   if(pe){const l=draft.lines[+pe.dataset.pe];
-    if(l.mode){l.mode=null;l.qty=l.orig;l.pick=false;}else{draft.lines.forEach(x=>x.pick=false);l.pick=true;}
+    if(l.mode==='ret'){l.mode=null;l.qty=l.orig;}else{l.mode='ret';l.qty=l.orig;}
     renderLines();return;}
   const ch=e.target.closest('[data-ch]');
   if(ch){const n=+ch.dataset.n,l=draft.lines[n];l.mode=ch.dataset.ch;l.pick=false;l.qty=l.orig;renderLines();
@@ -1675,32 +1677,39 @@ function checkWarn(){
   $('lines').querySelectorAll('input[data-n]').forEach(i=>i.classList.remove('bad'));
   const ed=!!draft.id,sm=stockMap(draft.id),sa=stockMap(),store=$('f-store').value,k=l=>stockKey(store,l.itemId);
   let bad;
-  if(ed)bad=draft.lines.filter(l=>formType==='out'?(l.mode==='edit'&&l.qty>(sm[k(l)]||0)):(l.mode==='ret'&&l.qty>(sa[k(l)]||0)));
+  if(ed)bad=draft.lines.filter(l=>formType==='out'?(l.mode!=='ret'&&l.qty>(sm[k(l)]||0)):(l.mode==='ret'&&l.qty>(sa[k(l)]||0)));
   else if(formType==='out')bad=draft.lines.filter(l=>l.qty>(sm[k(l)]||0));
   else return;
   draft.lines.forEach((l,n)=>{if(bad.includes(l)){const i=$('lines').querySelector('input[data-n="'+n+'"]');i&&i.classList.add('bad');}});
   if(bad.length){w.textContent='⚠ Quantity exceeds stock for '+bad.length+' item'+(bad.length>1?'s':'')+' — you can still save.';w.title=bad.map(l=>l.label).join(', ');}
 }
 
-/* EDIT window: only quantities change.
-   · Edit order  → same order row is updated (updateOrder)
+/* EDIT window (needs the Edit permission): everything in the order can change — store, date, name, MR / Patient / Doctor / Hospital / Other, items and quantities.
+   · Save → same order row is updated (updateOrder)
    · Returned (outgoing) → NEW order, type Incoming, Note "Returned"  → adds back to stock
    · Claim / Damaged (incoming) → NEW order, type Outgoing, Note "Claim/Damaged" → minus from stock (goes back to the supplier) */
 function saveEdit(){
   if(busy||!draft)return;
-  const d=draft,o=d.src,out=o.type==='out';
-  const ed=d.lines.filter(l=>l.mode==='edit'),rt=d.lines.filter(l=>l.mode==='ret');
-  if(d.lines.some(l=>l.mode&&!(l.qty>0)))return showToast('Every quantity must be 1 or more','error');
-  const changed=ed.filter(l=>l.qty!==l.orig);
-  if(!changed.length&&!rt.length)return showToast('No changes to save','error');
+  const d=draft,o=d.src,out=o.type==='out',storeId=$('f-store').value,date=$('f-date').value;
+  const rt=d.lines.filter(l=>l.mode==='ret'),keep=d.lines;
+  if(!storeId||!date)return showToast('Store and date are required','error');
+  if(out&&!d.ptype){$('f-types').classList.add('bad');return showToast('Select Bill to first — Doctor, Hospital or Customer','error');}
+  if(!d.party){$('f-pcb').classList.add('bad');return showToast(out?'Choose or type the '+BT[d.ptype].l.toLowerCase()+' name':'Choose or add a supplier','error');}
+  if(!keep.length)return showToast('An order needs at least one item','error');
+  if(keep.some(l=>!(l.qty>0)))return showToast('Every quantity must be 1 or more','error');
+  const st=stores.find(x=>x.id===storeId);
+  const tl=out?(d.ptype==='customer'?'Customer':(d.party.type&&d.party.type!=='supplier'?typeLabel(d.party.type):BT[d.ptype].l)):o.partyType;
+  const note=isRec(o)?o.note:out?noteBuild($('f-note').value,d.optH&&d.optH.text,d.optD&&d.optD.text,$('f-pat').value,$('f-other').value):$('f-note').value.trim();
+  const lines=keep.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.mode==='ret'?l.orig:l.qty}));
+  const sig=x=>x.map(l=>l.itemId+':'+l.qty).sort().join(',');
+  const upd={id:o.id,type:o.type,date,storeId,storeName:st?st.name:(o.storeId===storeId?o.storeName:storeId),partyType:tl,partyId:d.party.sid||(norm(d.party.text)===norm(o.party)?o.partyId:''),party:d.party.text,note,lines};
+  const changed=['date','storeId','partyType','party','note'].some(k=>String(upd[k]||'')!==String(o[k]||''))||sig(lines)!==sig(o.lines);
+  if(!changed&&!rt.length)return showToast('No changes to save','error');
   const L=l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}),msg=[];
-  if(changed.length){
-    PENDO.push({kind:'update',order:{id:o.id,type:o.type,date:o.date,storeId:o.storeId,storeName:o.storeName,partyType:o.partyType,partyId:o.partyId,party:o.party,note:o.note,
-      lines:d.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.mode==='edit'?l.qty:l.orig}))}});
-    msg.push('Order '+o.no+' updated');}
+  if(changed){PENDO.push({kind:'update',order:upd});msg.push('Order '+o.no+' updated');}
   if(rt.length){
-    PENDO.push({kind:'add',order:{id:tsId(Date.now()+1),type:out?'in':'out',date:new Date().toISOString().slice(0,10),storeId:o.storeId,storeName:o.storeName,
-      partyType:o.partyType,partyId:o.partyId,party:o.party,note:out?'Returned':'Claim/Damaged',lines:rt.map(L)}});
+    PENDO.push({kind:'add',order:{id:tsId(Date.now()+1),type:out?'in':'out',date:new Date().toISOString().slice(0,10),storeId:upd.storeId,storeName:upd.storeName,
+      partyType:upd.partyType,partyId:upd.partyId,party:upd.party,note:out?'Returned':'Claim/Damaged',lines:rt.map(L)}});
     msg.push((out?'Returned':'Claim/Damaged')+' saved');}
   savePO();rebuildOrders();closeForm();render();                                   // impact shows on the spot
   showToast(msg.join(' · '),'success');
