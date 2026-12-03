@@ -401,6 +401,14 @@ tr.blink-row>td:first-child{box-shadow:inset 2px 0 0 var(--accent);}
   .doc-center-body .log-table .st-badge{padding:2px 7px;}
   .doc-center-body .log-table .act-btns{gap:3px;}
   .doc-center-body .log-table .ib.sm{width:24px;height:24px;font-size:12px;}
+  /* Specs Settings tables: first col = Item, 2nd-last = Status (not "#"/"Added") → keep them visible */
+  .spec-scroll .log-table th:first-child,.spec-scroll .log-table td:first-child,
+  .spec-scroll .log-table th:nth-last-child(2),.spec-scroll .log-table td:nth-last-child(2){display:table-cell;}
+  .spec-scroll .log-table{min-width:0;}
+  .spec-scroll .log-table td.it-cell{width:100%;min-width:0;}
+  .spec-scroll .log-table td.it-cell strong{word-break:break-word;font-size:12.5px;}
+  .spec-scroll .log-table .st-badge{font-size:9.5px;padding:2px 7px;white-space:nowrap;}
+  .spec-scroll .log-table td{padding:7px 6px;}
 }
 @media(max-width:360px){.doc-center-body{padding:6px;}.doc-center-header{padding:8px 10px;}}
 @media(max-width:480px){.hdr-actions .btn .lbl{display:none;}.hdr-actions .btn{padding:6px 9px;}}
