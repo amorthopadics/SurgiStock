@@ -9,31 +9,30 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
 <style>
 /* ═══ THEME — identical to Bills ═══ */
-:root,[data-theme="dark"]{--bg:#0d1117;--bg2:#161b22;--bg3:#1c2333;--surface:#21262d;--surface2:#2d333b;--border:#30363d;--border2:#444c56;--text:#e6edf3;--text2:#8b949e;--text3:#6e7681;--accent:#58a6ff;--accent-dim:rgba(88,166,255,.12);--teal:#39d353;--teal-dim:rgba(57,211,83,.12);--amber:#e3b341;--amber-dim:rgba(227,179,65,.12);--red:#f85149;--red-dim:rgba(248,81,73,.12);--radius:8px;--radius-lg:12px;--font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;--shadow-lg:0 8px 32px rgba(0,0,0,.6)}
-[data-theme="light"]{--bg:#f0f2f5;--bg2:#fff;--bg3:#e8ecf0;--surface:#fff;--surface2:#e2e7ed;--border:#c8d0d9;--border2:#9aa5b1;--text:#0d1117;--text2:#3d454f;--text3:#5a6370;--accent:#0550ae;--accent-dim:rgba(5,80,174,.12);--teal:#116329;--teal-dim:rgba(17,99,41,.13);--amber:#7d4e00;--amber-dim:rgba(125,78,0,.13);--red:#a8111b;--red-dim:rgba(168,17,27,.11);--shadow-lg:0 8px 32px rgba(0,0,0,.15)}
+:root,[data-theme="dark"]{color-scheme:dark;--bg:#0d1117;--bg2:#161b22;--bg3:#1c2333;--surface:#21262d;--surface2:#2d333b;--border:#30363d;--border2:#444c56;--text:#e6edf3;--text2:#8b949e;--text3:#6e7681;--accent:#58a6ff;--accent-dim:rgba(88,166,255,.12);--teal:#39d353;--teal-dim:rgba(57,211,83,.12);--amber:#e3b341;--amber-dim:rgba(227,179,65,.12);--red:#f85149;--red-dim:rgba(248,81,73,.12);--radius:8px;--radius-lg:12px;--font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;--shadow-lg:0 8px 32px rgba(0,0,0,.6)}
+[data-theme="light"]{color-scheme:light;--bg:#f0f2f5;--bg2:#fff;--bg3:#e8ecf0;--surface:#fff;--surface2:#e2e7ed;--border:#c8d0d9;--border2:#9aa5b1;--text:#0d1117;--text2:#3d454f;--text3:#5a6370;--accent:#0550ae;--accent-dim:rgba(5,80,174,.12);--teal:#116329;--teal-dim:rgba(17,99,41,.13);--amber:#7d4e00;--amber-dim:rgba(125,78,0,.13);--red:#a8111b;--red-dim:rgba(168,17,27,.11);--shadow-lg:0 8px 32px rgba(0,0,0,.15)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font:13px/1.5 var(--font);min-height:100vh}
 .top{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
 .top h1{font-size:16px;font-weight:700;flex:1;display:flex;gap:8px;align-items:center}
 .ib{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius);width:34px;height:34px;cursor:pointer;font-size:16px}
 .ib.warn{color:var(--amber)}.ib.ok{color:var(--teal)}
-.wrap{width:100%;max-width:none;margin:0 auto;padding:16px clamp(10px,2vw,28px)}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.wrap{width:100%;max-width:none;margin:0 auto;padding:10px clamp(10px,2vw,28px)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tab{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius);padding:8px 14px;font:600 12px var(--font);cursor:pointer;display:flex;gap:6px;align-items:center}
 .tab.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
 .tab b{background:var(--surface2);border-radius:10px;padding:0 7px;font-size:11px}
 .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.field label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
 .field label i{color:var(--red);font-style:normal}
-input,textarea,select{width:100%;background:var(--bg);border:1.5px solid var(--border2);color:var(--text);border-radius:var(--radius);padding:9px 11px;font:500 13px var(--font);outline:none}
+input,textarea,select{width:100%;background:var(--bg);border:1.5px solid var(--border2);color:var(--text);border-radius:var(--radius);padding:7px 10px;font:500 13px var(--font);outline:none}
 input:focus,textarea:focus{border-color:var(--accent)}
-textarea{min-height:64px;resize:vertical}
+textarea{min-height:48px;resize:vertical}
 .btn{background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:var(--radius);padding:9px 14px;font:600 12px var(--font);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.grn{background:var(--teal);border-color:var(--teal);color:#fff}
 .btn.sm{padding:5px 9px;font-size:11px}.btn:disabled{opacity:.5;cursor:not-allowed}
-.shot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:34px}
-.shot img.th{width:38px;height:38px;border-radius:6px;object-fit:cover;border:1px solid var(--teal);cursor:pointer}
+.shot{display:flex;flex-direction:column;gap:6px}
 .atts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .att{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:5px 9px;font-size:11px;display:flex;gap:6px;align-items:center;cursor:pointer;max-width:200px}
 .att span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.att .x{color:var(--red)}
@@ -62,14 +61,23 @@ video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
 .pv{width:100%;height:60vh;border:0;border-radius:var(--radius);background:var(--bg)}img.pvi{max-width:100%;max-height:60vh;display:block;margin:auto;border-radius:var(--radius)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 16px;display:flex;gap:8px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:92vw}
 .toast.show{opacity:1;transform:translate(-50%,0)}.toast.error{border-color:var(--red)}.toast.success{border-color:var(--teal)}
-.frm{max-width:980px;margin:0 auto;padding:20px clamp(14px,3vw,28px)}
-.sec{display:flex;align-items:center;gap:8px;font:700 12px var(--font);color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+.frm{max-width:1040px;margin:0 auto;padding:12px clamp(12px,2vw,18px)}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:8px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec.m{margin-top:12px}.ph{height:80px;border:1.5px dashed var(--border2);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--text3);font-size:11px;overflow:hidden;background:var(--bg2)}
+.ph i{font-size:22px}.ph.has{border:1.5px solid var(--teal);cursor:zoom-in}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.prow{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:860px){.cols{grid-template-columns:1fr;gap:6px}.acts .pri{max-width:none}}
+@media(max-width:420px){.grid2{grid-template-columns:1fr}}
+.sec{display:flex;align-items:center;gap:8px;font:700 12px var(--font);color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
 .sec:first-child{margin-top:0}.sec i{color:var(--accent);font-size:16px}.sec .opt,.field label .opt{font-weight:500;color:var(--text3);text-transform:none;letter-spacing:0;font-size:11px}.sec #due{margin-left:auto;color:var(--teal);font-weight:600}
 .seg{display:flex;width:100%;max-width:420px;border:1.5px solid var(--border2);border-radius:10px;overflow:hidden;background:var(--bg)}
-.seg button{flex:1;background:none;border:0;border-right:1px solid var(--border2);color:var(--text2);padding:11px 0;font:700 16px var(--mono);cursor:pointer;transition:.15s}
+.seg button{flex:1;background:none;border:0;border-right:1px solid var(--border2);color:var(--text2);padding:8px 0;font:700 14px var(--mono);cursor:pointer;transition:.15s}
 .seg button:last-child{border-right:0}.seg button:hover{background:var(--accent-dim);color:var(--accent)}.seg button.on{background:var(--accent);color:#fff}
-.pbox{border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;background:var(--bg)}.pbox label{margin-bottom:8px}
-.acts{display:flex;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid var(--border)}.acts .btn{padding:11px 20px;font-size:13px}.acts .pri{flex:1;max-width:260px;justify-content:center}
+.pbox{border:1px solid var(--border);border-radius:var(--radius);padding:7px 9px;background:var(--bg)}.pbox label{margin-bottom:5px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts .btn{padding:9px 18px;font-size:13px}.acts .pri{flex:1;justify-content:center}
+.seg button[data-h="m"]{flex:1.5;font:700 12px var(--font);display:flex;align-items:center;justify-content:center;gap:5px}
+#manw{display:none;margin-top:8px;max-width:420px}#manw.on{display:block}
 input,textarea{transition:border-color .15s,box-shadow .15s}input:focus,textarea:focus{box-shadow:0 0 0 3px var(--accent-dim)}
 .hint{font-size:10px;color:var(--text3);text-transform:none;letter-spacing:0;font-weight:500}
 .dlc{position:relative;display:block;width:100%}.dlc>input{padding-right:32px}
@@ -99,23 +107,32 @@ input,textarea{transition:border-color .15s,box-shadow .15s}input:focus,textarea
 
   <!-- CHECK-OUT FORM -->
   <div id="p-out" class="card frm">
-    <div class="sec"><i class="ti ti-file-invoice"></i>DC details</div>
-    <div class="grid">
-      <div class="field"><label>DC Number <i>*</i></label><input id="f-dc" placeholder="Enter DC number" autocomplete="off"/></div>
-      <div class="field"><label>Received By <i>*</i></label><input id="f-rb" placeholder="Person receiving the item" autocomplete="off"/></div>
-      <div class="field"><label>Hospital <i>*</i></label><div class="dlc"><input id="f-h" placeholder="Select hospital" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div>
-      <div class="field"><label>Doctor <i>*</i></label><div class="dlc"><input id="f-d" placeholder="Select doctor" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div>
+    <div class="cols">
+      <div class="colL">
+        <div class="sec"><i class="ti ti-file-invoice"></i>DC details</div>
+        <div class="stack">
+          <div class="grid2">
+            <div class="field"><label>DC Number <i>*</i></label><input id="f-dc" placeholder="DC number" autocomplete="off"/></div>
+            <div class="field"><label>Received By <i>*</i></label><input id="f-rb" placeholder="Person receiving" autocomplete="off"/></div>
+          </div>
+          <div class="field"><label>Hospital <i>*</i></label><div class="dlc"><input id="f-h" placeholder="Select hospital" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div>
+          <div class="field"><label>Doctor <i>*</i></label><div class="dlc"><input id="f-d" placeholder="Select doctor" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div>
+        </div>
+        <div class="sec m"><i class="ti ti-clock-hour-4"></i>Expected return <i style="color:var(--red);font-style:normal">*</i><span id="due"></span></div>
+        <div class="seg" id="seg"><button type="button" data-h="3">3h</button><button type="button" data-h="6">6h</button><button type="button" data-h="12">12h</button><button type="button" data-h="24">24h</button><button type="button" data-h="m"><i class="ti ti-calendar-time"></i>Manual</button></div>
+        <div id="manw"><input type="datetime-local" id="f-exp" aria-label="Expected return date and time"/></div>
+      </div>
+      <div class="colR">
+        <div class="sec"><i class="ti ti-camera"></i>Photos</div>
+        <div class="grid2">
+          <div class="field pbox"><label>DC Photo <i>*</i></label><div class="shot" id="s-dc" data-k="dc"></div></div>
+          <div class="field pbox"><label>Item Photo <i>*</i></label><div class="shot" id="s-it" data-k="it"></div></div>
+        </div>
+        <div class="sec m"><i class="ti ti-notes"></i>Notes <span class="opt">optional</span></div>
+        <textarea id="f-note" rows="2" placeholder="Anything worth remembering about this DC…"></textarea>
+        <div class="acts"><button class="btn pri" id="b-save"><i class="ti ti-logout"></i>Check Out</button><button class="btn" id="b-clr">Clear</button></div>
+      </div>
     </div>
-    <div class="sec"><i class="ti ti-clock-hour-4"></i>Expected return <i style="color:var(--red);font-style:normal">*</i><span id="due"></span></div>
-    <div class="seg" id="seg"><button type="button" data-h="3">3</button><button type="button" data-h="6">6</button><button type="button" data-h="12">12</button><button type="button" data-h="24">24</button></div>
-    <div class="sec"><i class="ti ti-camera"></i>Photos</div>
-    <div class="grid">
-      <div class="field pbox"><label>DC Photo <i>*</i></label><div class="shot" id="s-dc" data-k="dc"></div></div>
-      <div class="field pbox"><label>Item Photo <i>*</i></label><div class="shot" id="s-it" data-k="it"></div></div>
-    </div>
-    <div class="sec"><i class="ti ti-notes"></i>Notes <span class="opt">optional</span></div>
-    <textarea id="f-note" placeholder="Anything worth remembering about this DC…"></textarea>
-    <div class="acts"><button class="btn pri" id="b-save"><i class="ti ti-logout"></i>Check Out</button><button class="btn" id="b-clr">Clear</button></div>
   </div>
 
   <div id="p-act" style="display:none"></div>
@@ -239,8 +256,9 @@ const SHL={dc:'DC Photo',it:'Item Photo',rdc:'DC Photo',rit:'Item Photo'};
 async function shoot(k,how){const cam=how==='cam';for(;;){const d=await nativePick(cam);if(!d)return;const a=await confirmShot(SHL[k],d,cam);if(a==='use'){shots[k]=d;drawShots();return}if(a!=='retake')return}}
 function drawShots(){Object.keys(SHL).forEach(k=>{const e=$('s-'+k);if(!e)return;const has=!!shots[k];
   const cam=MODE!=='file'?`<button type="button" class="btn sm${has?'':' pri'}" data-sh="${k}" data-how="cam"><i class="ti ti-camera"></i>${has?'Retake':'Camera'}</button>`:'',
-        up=MODE!=='cam'?`<button type="button" class="btn sm${has||MODE==='both'?'':' pri'}" data-sh="${k}" data-how="file"><i class="ti ti-paperclip"></i>${has?'Replace':'Attach '+SHL[k]}</button>`:'';
-  e.innerHTML=cam+up+(has?`<img class="th" src="${shots[k]}" alt="" data-vwk="${k}" title="Preview"/><button type="button" class="btn sm ico" data-vwk="${k}" title="Preview"><i class="ti ti-eye"></i></button><button type="button" class="btn sm ico" data-rmk="${k}" title="Remove"><i class="ti ti-x"></i></button><span class="badge b-in">Added</span>`:'')});
+        up=MODE!=='cam'?`<button type="button" class="btn sm${has||MODE==='both'?'':' pri'}" data-sh="${k}" data-how="file"><i class="ti ti-paperclip"></i>${has?'Replace':'Attach'}</button>`:'';
+  e.innerHTML=`<div class="ph${has?' has':''}"${has?` data-vwk="${k}" title="Tap to preview"`:''}>${has?`<img src="${shots[k]}" alt="${SHL[k]}"/>`:'<i class="ti ti-photo"></i><span>No photo yet</span>'}</div>`+
+    `<div class="prow">${cam}${up}${has?`<button type="button" class="btn sm ico" data-rmk="${k}" title="Remove"><i class="ti ti-x"></i></button>`:''}</div>`});
   document.querySelectorAll('[data-hint]').forEach(h=>h.textContent='')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b)return shoot(b.dataset.sh,b.dataset.how);
   const v=e.target.closest('[data-vwk]');if(v){const k=v.dataset.vwk;return openPv(SHL[k],[{label:SHL[k],src:shots[k]}],0)}
@@ -263,9 +281,10 @@ let saving=false;
 async function checkOut(){
   if(saving)return;
   const dc=$('f-dc').value.trim(),h=$('f-h').value.trim(),d=$('f-d').value.trim(),rb=$('f-rb').value.trim(),note=$('f-note').value.trim();
-  const miss=!dc?'DC Number':!h?'Hospital':!d?'Doctor':!rb?'Received By':!expH?'Expected Return':!shots.dc?'DC Photo':!shots.it?'Item Photo':'';
+  const miss=!dc?'DC Number':!h?'Hospital':!d?'Doctor':!rb?'Received By':!expDate()?'Expected Return':!shots.dc?'DC Photo':!shots.it?'Item Photo':'';
   if(miss)return showToast(miss+' is required','error');
-  const exp=new Date(Date.now()+expH*36e5).toISOString();   // due = moment of check-out + chosen hours
+  if(expMan&&expDate()<=new Date())return showToast('Expected return must be in the future','error');
+  const exp=(expMan?expDate():new Date(Date.now()+expH*36e5)).toISOString();   // preset = moment of check-out + hours · manual = chosen date/time
   if(!hospitals().some(x=>norm(x)===norm(h)))return showToast('Choose the Hospital from the list','error');
   if(!doctors().some(x=>norm(x)===norm(d)))return showToast('Choose the Doctor from the list','error');
   if(!loaded)return showToast('Still loading — please wait a moment','error');
@@ -281,7 +300,7 @@ async function checkOut(){
     Feed.refreshFromServer().catch(()=>{});                                  // replace optimistic row with the server copy (Updated On/By filled by backend)
   }catch(e){showToast('Not saved: '+e.message,'error')}
   saving=false;$('b-save').disabled=false}
-function clearForm(){['f-dc','f-h','f-d','f-rb','f-note'].forEach(i=>$(i).value='');shots.dc=shots.it='';setExp(0);drawShots()}
+function clearForm(){['f-dc','f-h','f-d','f-rb','f-note'].forEach(i=>$(i).value='');shots.dc=shots.it='';$('f-exp').value='';setExp(0);drawShots()}
 $('b-save').onclick=checkOut;$('b-clr').onclick=clearForm;
 
 /* ═══ CHECK-IN — updates the original row (Returned By only) ═══ */
@@ -340,11 +359,17 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
 $('refresh').onclick=async()=>{await Feed.read();showToast('Refreshed','success')};
 $('reset').onclick=()=>{if(!confirm('Delete all prototype records on this browser?'))return;lsSave([]).then(()=>Feed.read());showToast('Demo data cleared','success')};
 
-let expH=0;
-function setExp(h){expH=h;document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',+b.dataset.h===h));
-  $('due').textContent=h?'Due '+new Date(Date.now()+h*36e5).toLocaleString('en-GB',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}
-$('seg').onclick=e=>{const b=e.target.closest('button');if(b)setExp(+b.dataset.h)};
-setInterval(()=>{if(expH)setExp(expH)},60000);
+let expH=0,expMan=false;
+const fmtDue=d=>d.toLocaleString('en-GB',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const locIn=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes());
+function expDate(){if(expMan){const v=$('f-exp').value;if(!v)return null;const d=new Date(v);return isNaN(d)?null:d}return expH?new Date(Date.now()+expH*36e5):null}
+function drawExp(){document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.h==='m'?expMan:(!expMan&&+b.dataset.h===expH)));
+  $('manw').classList.toggle('on',expMan);const d=expDate();$('due').textContent=d?'Due '+fmtDue(d):''}
+function setExp(h){expMan=false;expH=h;drawExp()}
+function setManual(){expMan=true;expH=0;const f=$('f-exp');f.min=locIn(new Date());if(!f.value)f.value=locIn(new Date(Date.now()+36e5));drawExp();f.focus()}
+$('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.h==='m'?setManual():setExp(+b.dataset.h)};
+$('f-exp').oninput=$('f-exp').onchange=drawExp;
+setInterval(()=>{if(expH&&!expMan)drawExp()},60000);
 cache.start();
 drawShots();render();
 Feed.read().catch(e=>showToast('Could not load records: '+e.message,'error'));
