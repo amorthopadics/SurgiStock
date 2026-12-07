@@ -103,7 +103,12 @@ video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
 <div class="ov" id="ov-in"><div class="modal">
   <div class="mh"><i class="ti ti-login"></i>Check-In <span class="sp"></span><span class="mono dim" id="ci-dc"></span></div>
   <div class="mb"><div class="dim" id="ci-meta"></div>
-    <div class="field"><label>Returned By <i>*</i></label><input id="ci-by" placeholder="Person returning the item" autocomplete="off"/></div></div>
+    <div class="field"><label>Returned By <i>*</i></label><input id="ci-by" placeholder="Person returning the item" autocomplete="off"/></div>
+    <div class="field"><label>Notes <i>*</i></label><textarea id="ci-note" placeholder="Return notes / condition"></textarea></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>DC Photo <i>*</i> <span class="hint" data-hint></span></label><div class="shot" id="s-rdc" data-k="rdc"></div></div>
+      <div class="field"><label>Item Photo <i>*</i> <span class="hint" data-hint></span></label><div class="shot" id="s-rit" data-k="rit"></div></div>
+    </div></div>
   <div class="mf"><button class="btn" data-close="ov-in">Cancel</button><button class="btn grn" id="ci-go"><i class="ti ti-check"></i>Confirm Check-In</button></div>
 </div></div>
 <!-- Camera -->
@@ -175,7 +180,7 @@ let recs=[],tab='out',q={act:'',done:''},loaded=false;
 const J=s=>{try{return JSON.parse(s)||[]}catch(e){return[]}};
 const mapRow=a=>({id:String(a[0]),dc:String(a[1]||''),hosp:String(a[2]||''),doc:String(a[3]||''),recvBy:String(a[4]||''),exp:String(a[5]||''),note:String(a[6]||''),
   status:/^checked.?in$/i.test(String(a[7]))?'Checked In':'Checked Out',outOn:String(a[8]||''),outBy:String(a[9]||''),dcPh:String(a[10]||''),itPh:String(a[11]||''),atts:Array.isArray(a[12])?a[12]:J(a[12]),
-  retBy:String(a[13]||''),inOn:String(a[14]||''),inBy:String(a[15]||''),updOn:String(a[16]||''),updBy:String(a[17]||'')});
+  retBy:String(a[13]||''),inOn:String(a[14]||''),inBy:String(a[15]||''),updOn:String(a[16]||''),updBy:String(a[17]||''),retNote:String(a[18]||''),retDc:String(a[19]||''),retIt:String(a[20]||'')});
 /* ── PROTOTYPE STORE: rows live in localStorage in the exact sheet-row shape, so the backend can be plugged in later ── */
 const LSK='cio_proto_rows_v1',DEMO_USER='Demo User';
 const lsRows=()=>{try{return JSON.parse(localStorage.getItem(LSK))||[]}catch(e){return[]}};
@@ -184,9 +189,9 @@ const Feed={async read(){recs=lsRows().map(mapRow);loaded=true;render()},refresh
 async function post(a,p){const rows=lsRows(),now=new Date().toISOString();
   if(a==='addCheckOut'){const r=p.record,k=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
     if(rows.some(x=>k(x[1])===k(r.dc)&&x[7]==='Checked Out'))throw new Error('DC '+r.dc+' is already checked out');
-    rows.push([r.id,r.dc,r.hospital,r.doctor,r.receivedBy,r.expectedReturn,r.notes,'Checked Out',now,DEMO_USER,r.dcPhoto,r.itemPhoto,'[]','','','',now,DEMO_USER]);lsSave(rows);return{ok:true}}
-  if(a==='checkInItem'){const x=rows.find(y=>String(y[0])===String(p.id));if(!x)throw new Error('Record not found');if(x[7]!=='Checked Out')throw new Error('Already checked in');
-    x[7]='Checked In';x[13]=p.returnedBy;x[14]=now;x[15]=DEMO_USER;x[16]=now;x[17]=DEMO_USER;lsSave(rows);return{ok:true}}   // same row; photos untouched
+    rows.push([r.id,r.dc,r.hospital,r.doctor,r.receivedBy,r.expectedReturn,r.notes,'Checked Out',now,DEMO_USER,r.dcPhoto,r.itemPhoto,'[]','','','',now,DEMO_USER,'','','']);lsSave(rows);return{ok:true}}
+  if(a==='checkInItem'){const x=rows.find(y=>String(y[0])===String(p.id));if(!x)throw new Error('Record not found');if(x[7]!=='Checked Out')throw new Error('Already checked in');if(!p.returnedBy||!p.notes||!p.dcPhoto||!p.itemPhoto)throw new Error('Returned By, Notes and both photos are required');
+    x[7]='Checked In';x[13]=p.returnedBy;x[14]=now;x[15]=DEMO_USER;x[16]=now;x[17]=DEMO_USER;x[18]=p.notes;x[19]=p.dcPhoto;x[20]=p.itemPhoto;lsSave(rows);return{ok:true}}   // same row; photos untouched
   throw new Error('Unknown action')}
 const active=()=>recs.filter(r=>r.status==='Checked Out'),done=()=>recs.filter(r=>r.status==='Checked In');
 const isLate=r=>r.status==='Checked Out'&&r.exp&&new Date(r.exp)<new Date();
@@ -197,7 +202,7 @@ const findActive=dc=>active().find(r=>norm(r.dc)===norm(dc));
 const UA=navigator.userAgent,isTab=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||(/Android/.test(UA)&&!/Mobile/.test(UA));
 const isPhone=!isTab&&/iPhone|iPod|Android.*Mobile|Mobile.*Android/.test(UA);
 const MODE=isPhone?'cam':isTab?'both':'file';
-const shots={dc:'',it:''};let stream=null,camRes=null;
+const shots={dc:'',it:'',rdc:'',rit:''};let stream=null,camRes=null;
 function shrink(src,max=900,qlt=.6){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qlt))};i.onerror=()=>rej(new Error('Image read failed'));i.src=src})}
 const readB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=()=>rej(new Error('Read failed'));r.readAsDataURL(f)});
 function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('ov-cam').classList.remove('open')}
@@ -214,8 +219,8 @@ $('cam-go').onclick=async()=>{const v=$('cam-v');if(!v.videoWidth)return;const c
 $('cam-x').onclick=()=>{closeCam();camRes&&camRes(null);camRes=null};
 function pickFile(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';
   i.onchange=async()=>{const f=i.files[0];if(!f)return res(null);if(f.size>8*1024*1024){showToast('File is over 8 MB','error');return res(null)}try{res(await shrink(await readB64(f)))}catch(e){showToast(e.message,'error');res(null)}};i.click()})}
-async function shoot(k,how){const d=how==='file'?await pickFile():await capture(k==='dc'?'DC Photo':'Item Photo');if(!d)return;shots[k]=d;drawShots()}
-function drawShots(){[['dc','s-dc','DC Photo'],['it','s-it','Item Photo']].forEach(([k,id,l])=>{const e=$(id);e.classList.toggle('done',!!shots[k]);
+async function shoot(k,how){const d=how==='file'?await pickFile():await capture(k==='dc'||k==='rdc'?'DC Photo':'Item Photo');if(!d)return;shots[k]=d;drawShots()}
+function drawShots(){[['dc','s-dc','DC Photo'],['it','s-it','Item Photo'],['rdc','s-rdc','DC Photo'],['rit','s-rit','Item Photo']].forEach(([k,id,l])=>{const e=$(id);e.classList.toggle('done',!!shots[k]);
   const cam=MODE!=='file'?`<button type="button" class="btn sm" data-sh="${k}" data-how="cam"><i class="ti ti-camera"></i>${shots[k]?'Retake':'Camera'}</button>`:'',up=MODE!=='cam'?`<button type="button" class="btn sm" data-sh="${k}" data-how="file"><i class="ti ti-upload"></i>${shots[k]?'Replace':'Attach photo'}</button>`:'';
   e.innerHTML=(shots[k]?`<img src="${shots[k]}" alt="${l}"/>`:`<i class="ti ti-${MODE==='file'?'photo':'camera'}" style="font-size:26px"></i>`)+`<div class="row">${cam}${up}</div>`});
   document.querySelectorAll('[data-hint]').forEach(h=>h.textContent=MODE==='cam'?'(camera only)':MODE==='both'?'(camera or upload)':'(attach photo)')}
@@ -230,7 +235,7 @@ function drawPv(){const it=pv.items[pv.i];if(!it)return;$('pv-t').textContent=pv
   else h=it.pdf?`<iframe class="pv" src="${s}"></iframe>`:`<img class="pvi" src="${s}" alt=""/>`;
   $('pv-b').innerHTML=h}
 $('pv-p').onclick=()=>{pv.i=(pv.i-1+pv.items.length)%pv.items.length;drawPv()};$('pv-n2').onclick=()=>{pv.i=(pv.i+1)%pv.items.length;drawPv()};
-const media=r=>[r.dcPh&&{label:'DC Photo',src:r.dcPh},r.itPh&&{label:'Item Photo',src:r.itPh},...r.atts.map(a=>({label:a.n||a.name||'File',src:a.u||a.url,pdf:/pdf/i.test(a.m||a.mime||'')}))].filter(x=>x&&x.src);
+const media=r=>[r.dcPh&&{label:'Check-Out DC Photo',src:r.dcPh},r.itPh&&{label:'Check-Out Item Photo',src:r.itPh},r.retDc&&{label:'Check-In DC Photo',src:r.retDc},r.retIt&&{label:'Check-In Item Photo',src:r.retIt},...r.atts.map(a=>({label:a.n||a.name||'File',src:a.u||a.url,pdf:/pdf/i.test(a.m||a.mime||'')}))].filter(x=>x&&x.src);
 function pvRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const m=media(r);if(!m.length)return showToast('No photos or files saved','error');openPv('DC '+r.dc,m,0)}
 
 /* ═══ CHECK-OUT ═══ */
@@ -263,14 +268,15 @@ $('b-save').onclick=checkOut;$('b-clr').onclick=clearForm;
 /* ═══ CHECK-IN — updates the original row (Returned By only) ═══ */
 let ciId=null;
 function openIn(id){const r=recs.find(x=>x.id===id);if(!r||r.status!=='Checked Out')return showToast('This DC is not checked out','error');
-  ciId=id;$('ci-dc').textContent='DC '+r.dc;$('ci-meta').textContent=r.hosp+' · '+r.doc+' · out '+fmtD(r.outOn);$('ci-by').value='';$('ov-in').classList.add('open');setTimeout(()=>$('ci-by').focus(),50)}
+  ciId=id;$('ci-dc').textContent='DC '+r.dc;$('ci-meta').textContent=r.hosp+' · '+r.doc+' · out '+fmtD(r.outOn);$('ci-by').value='';$('ci-note').value='';shots.rdc=shots.rit='';drawShots();$('ov-in').classList.add('open');setTimeout(()=>$('ci-by').focus(),50)}
 $('ci-go').onclick=async()=>{
-  const by=$('ci-by').value.trim();if(!by)return showToast('Returned By is required','error');
+  const by=$('ci-by').value.trim(),nt=$('ci-note').value.trim();
+  const miss=!by?'Returned By':!nt?'Notes':!shots.rdc?'DC Photo':!shots.rit?'Item Photo':'';if(miss)return showToast(miss+' is required for Check-In','error');
   const b=$('ci-go');if(b.disabled)return;b.disabled=true;
   try{await Feed.refreshFromServer().catch(()=>{});
     const r=recs.find(x=>x.id===ciId);if(!r||r.status!=='Checked Out')throw new Error('Already checked in');
-    await post('checkInItem',{id:ciId,returnedBy:by});
-    const now=new Date().toISOString();Object.assign(r,{status:'Checked In',retBy:by,inOn:now,updOn:now});      // same record, photos/attachments untouched
+    showToast('Saving check-in…');await post('checkInItem',{id:ciId,returnedBy:by,notes:nt,dcPhoto:shots.rdc,itemPhoto:shots.rit});
+    const now=new Date().toISOString();Object.assign(r,{status:'Checked In',retBy:by,inOn:now,updOn:now,retNote:nt,retDc:shots.rdc,retIt:shots.rit});      // same record, photos/attachments untouched
     $('ov-in').classList.remove('open');render();showToast('Checked in — DC '+r.dc,'success');Feed.refreshFromServer().catch(()=>{});
   }catch(e){showToast('Not saved: '+e.message,'error')}
   b.disabled=false};
@@ -288,8 +294,8 @@ function rActive(){const L=active().filter(r=>mm(r,q.act)).sort((a,b)=>b.outOn.l
    <td>${fmt(r.exp)} ${isLate(r)?'<span class="badge b-late">Overdue</span>':''}</td><td>${esc(r.note)}</td><td>${files(r)}</td>
    <td><button class="btn sm grn" data-in="${esc(r.id)}"><i class="ti ti-login"></i>Check-In</button></td></tr>`).join(''))}
 function rDone(){const L=done().filter(r=>mm(r,q.done)).sort((a,b)=>b.inOn.localeCompare(a.inOn));
-  return bar('done',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Returned By</th><th>In On</th><th>Photos</th><th>Updated</th>',
-   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td>${fmt(r.outOn)}</td><td>${esc(r.retBy)}</td><td>${fmt(r.inOn)}</td><td>${files(r)}</td>
+  return bar('done',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Returned By</th><th>In On</th><th>Return Notes</th><th>Photos</th><th>Updated</th>',
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td>${fmt(r.outOn)}</td><td>${esc(r.retBy)}</td><td>${fmt(r.inOn)}</td><td>${esc(r.retNote)}</td><td>${files(r)}</td>
    <td>${fmt(r.updOn)}<div class="dim">${esc(r.updBy)}</div></td></tr>`).join(''))}
 function rSum(){const m=new Map();recs.forEach(r=>{const k=r.hosp||'—',o=m.get(k)||{h:k,out:0,inn:0,act:0,late:0};o.out++;if(r.status==='Checked In')o.inn++;else{o.act++;if(isLate(r))o.late++}m.set(k,o)});
   const L=[...m.values()].sort((a,b)=>b.act-a.act||a.h.localeCompare(b.h)),T=L.reduce((t,o)=>({out:t.out+o.out,inn:t.inn+o.inn,act:t.act+o.act,late:t.late+o.late}),{out:0,inn:0,act:0,late:0});
