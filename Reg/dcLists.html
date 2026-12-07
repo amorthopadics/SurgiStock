@@ -147,19 +147,18 @@ const fmt=s=>{if(!s)return'—';const d=new Date(s);return isNaN(d)?esc(s):d.toL
 const fmtD=s=>{if(!s)return'—';const d=new Date(s);return isNaN(d)?esc(s):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
 function showToast(msg,type){const t=$('toast');t.className='toast show'+(type?' '+type:'');$('toast-icon').className='ti '+(type==='error'?'ti-alert-circle':type==='success'?'ti-circle-check':'ti-info-circle');$('toast-msg').textContent=msg;clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.classList.remove('show'),type==='error'?8000:2600)}
 
-/* ═══ HOSPITAL / DOCTOR — exactly Bills' method: Master-sheet cache rows → parties (Description = Customer) → split by type label ═══ */
-const DR=/doctor|\bdr\b|physician|surgeon/i,HP=/hospital|clinic|medical\s*cent|health\s*care/i;
-const IGN=/^(item\s*names?|item\s*lists?|item\s*categor(y|ies)|stores?(\s*branch)?|medical\s*domains?|material\s*sources?|specs)$/i;
-let parties=[];
-function applyRows(rows){const pa=[];
-  rows.forEach(r=>{if(!Array.isArray(r)||String(r[0]).toLowerCase()==='id')return;
-    const id=String(r[0]).trim(),kind=String(r[1]??'').trim(),a=String(r[2]??'').trim(),b=String(r[3]??'').trim(),stv=String(r[4]??'').trim();
-    if(!id||!kind||!a||IGN.test(kind)||/^suppliers?$/i.test(kind)||norm(b)!=='customer'||/^(inactive|in-active|no|0|false|disabled)$/i.test(stv))return;
-    pa.push({name:a,type:norm(kind)})});
-  parties=pa}
-const uniq=a=>[...new Set(a.map(p=>p.name))].sort((x,y)=>x.localeCompare(y));
-const doctors=()=>uniq(parties.filter(p=>DR.test(p.type)));
-const hospitals=()=>{let H=parties.filter(p=>!DR.test(p.type)&&HP.test(p.type));if(!H.length)H=parties.filter(p=>!DR.test(p.type));return uniq(H)};
+/* ═══ HOSPITAL / DOCTOR — from the Master cache (Specs = Hospital or Doctor) ═══ */
+/* Hospital / Doctor lists — straight from the Master cache (Specs Settings rows: ID | Specs | Item | Description | Status).
+   Specs = "Hospital" or "Doctor" · Item = the name · inactive rows are skipped · Description is not used */
+const DR=/^doctors?$/i,HP=/^hospitals?$/i,OFF=/^(inactive|in-active|no|0|false|disabled)$/i;
+let hospList=[],docList=[],masterLoaded=false;
+function applyRows(rows){const H=new Map(),D=new Map();
+  (rows||[]).forEach(r=>{if(!Array.isArray(r)||String(r[0]).trim().toLowerCase()==='id')return;
+    const kind=String(r[1]??'').trim(),name=String(r[2]??'').trim().replace(/\s+/g,' ');
+    if(!kind||!name||OFF.test(String(r[4]??'').trim()))return;
+    const m=HP.test(kind)?H:DR.test(kind)?D:null;if(m&&!m.has(norm(name)))m.set(norm(name),name)});
+  const s=m=>[...m.values()].sort((a,b)=>a.localeCompare(b));hospList=s(H);docList=s(D);masterLoaded=true}
+const doctors=()=>docList,hospitals=()=>hospList;
 /* dropdown fields — Bills' dlc pattern: typeable input + ▾ arrow + filtered list, value must be a list item */
 const ARW='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg>';
 const mtch=(q,h)=>String(q||'').toLowerCase().split(/\s+/).filter(Boolean).every(w=>String(h).toLowerCase().includes(w));
@@ -168,7 +167,7 @@ function dpanel(){if(!DP){DP=document.createElement('div');DP.className='dlc-pan
 const dsrc=i=>i.id==='f-h'?hospitals():doctors();
 function dclose(){if(DP)DP.classList.remove('open');if(DI)DI.parentNode.classList.remove('open')}
 function dshow(inp,q){DI=inp;const p=dpanel(),L=dsrc(inp).filter(n=>mtch(q,n)).slice(0,300);
-  p.innerHTML=L.length?L.map(n=>`<div class="o" data-v="${esc(n)}">${esc(n)}</div>`).join(''):'<div class="none">'+(parties.length?'No match':'List is loading…')+'</div>';
+  p.innerHTML=L.length?L.map(n=>`<div class="o" data-v="${esc(n)}">${esc(n)}</div>`).join(''):'<div class="none">'+(masterLoaded?'No match':'List is loading…')+'</div>';
   const r=inp.parentNode.getBoundingClientRect(),w=Math.max(r.width,200),below=innerHeight-r.bottom;
   p.style.width=w+'px';p.style.left=Math.max(0,Math.min(r.left,innerWidth-w-6))+'px';
   if(below<180&&r.top>below){p.style.top='auto';p.style.bottom=(innerHeight-r.top+4)+'px';p.style.maxHeight=Math.min(260,r.top-10)+'px'}else{p.style.bottom='auto';p.style.top=(r.bottom+4)+'px';p.style.maxHeight=Math.min(260,below-10)+'px'}
@@ -179,13 +178,9 @@ function initDd(id){const inp=$(id),arw=inp.parentNode.querySelector('.dlc-arrow
   inp.onblur=()=>setTimeout(()=>{dclose();const L=dsrc(inp),m=L.find(n=>norm(n)===norm(inp.value));inp.value=m||''},150);   // only list values are kept
   arw.onmousedown=e=>{e.preventDefault();if(DP&&DP.classList.contains('open')&&DI===inp){dclose();return}inp.focus();dshow(inp,'')}}
 ['f-h','f-d'].forEach(initDd);window.addEventListener('scroll',dclose,true);
-const DEMO=[['Hospital','Al Zahra Hospital'],['Hospital','Saqr Hospital'],['Hospital','RAK Hospital'],['Hospital','Sheikh Khalifa Medical City'],['Hospital','NMC Specialty Hospital'],['Hospital','Ibrahim Bin Hamad Hospital'],
- ['Doctor','Dr. Ahmed Khan'],['Doctor','Dr. Sara Malik'],['Doctor','Dr. Omar Farooq'],['Doctor','Dr. Layla Hassan'],['Doctor','Dr. John Mathew']];
-const demoParties=DEMO.map(([t,n])=>({name:n,type:norm(t)}));let fromCache=false;
-parties=demoParties;                                   // fallback only — replaced as soon as the Master cache delivers rows
-const cache=typeof AP2Cache!=='undefined'?AP2Cache.create({indicator:'cache-ind',toast:(m,t)=>showToast(m,t),
-  title:()=>(fromCache?'Master cache':'Demo list (cache not loaded)')+' · '+hospitals().length+' hospitals · '+doctors().length+' doctors',
-  onRows:rows=>{applyRows(rows);fromCache=parties.length>0;if(!fromCache)parties=demoParties;fillOpt();return parties.length}}):{requestRefresh(){},start(){}};
+const cache=AP2Cache.create({indicator:'cache-ind',toast:(m,t)=>showToast(m,t),
+  title:()=>'Up to date · '+hospitals().length+' hospitals · '+doctors().length+' doctors',
+  onRows:rows=>{applyRows(rows);fillOpt();return hospList.length+docList.length}});
 
 /* ═══ DATA — single sheet "CheckInOut", one row per DC for its whole life (inOut single-sheet logic).
    row = [ID,DC No,Hospital,Doctor,Received By,Expected Return,Notes,Status,Checked Out On,Checked Out By,DC Photo,Item Photo,Attachments(JSON),Returned By,Checked In On,Checked In By,Updated On,Updated By] */
