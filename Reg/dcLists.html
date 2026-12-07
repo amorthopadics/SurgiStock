@@ -60,6 +60,13 @@ video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
 .pv{width:100%;height:60vh;border:0;border-radius:var(--radius);background:var(--bg)}img.pvi{max-width:100%;max-height:60vh;display:block;margin:auto;border-radius:var(--radius)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 16px;display:flex;gap:8px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:92vw}
 .toast.show{opacity:1;transform:translate(-50%,0)}.toast.error{border-color:var(--red)}.toast.success{border-color:var(--teal)}
+.chips{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}.chip{background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:20px;padding:5px 13px;font:600 12px var(--font);cursor:pointer}.chip.on,.chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.shot .row{display:flex;gap:6px;padding:8px}.hint{font-size:10px;color:var(--text3);text-transform:none;letter-spacing:0;font-weight:500}
+.dlc{position:relative;display:block;width:100%}.dlc>input{padding-right:32px}
+.dlc-arrow{position:absolute;right:0;top:0;bottom:0;width:30px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--text2);cursor:pointer}
+.dlc-arrow svg{width:14px;height:14px;pointer-events:none}.dlc.open .dlc-arrow{color:var(--accent)}
+.dlc-panel{position:fixed;display:none;z-index:100000;background:var(--surface2);color:var(--text);border:1.5px solid var(--border2);border-radius:8px;box-shadow:var(--shadow-lg);max-height:260px;overflow-y:auto}
+.dlc-panel.open{display:block}.dlc-panel .o{padding:8px 12px;cursor:pointer;font-weight:600}.dlc-panel .o:hover,.dlc-panel .o.act{background:var(--accent-dim)}.dlc-panel .none{padding:8px 12px;color:var(--text3)}
 </style>
 <!-- same shared layer as Bills (session, cache, API, dropdown cache) -->
 <script src="https://amorthopadics.github.io/SurgiStock/shared/cacheWatcher.js?v=1"></script>
@@ -83,18 +90,14 @@ video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
   <div id="p-out" class="card">
     <div class="grid">
       <div class="field"><label>DC Number <i>*</i></label><input id="f-dc" placeholder="Enter DC number" autocomplete="off"/></div>
-      <div class="field"><label>Hospital <i>*</i></label><input id="f-h" list="dl-oh" placeholder="Select hospital" autocomplete="off"/></div>
-      <div class="field"><label>Doctor <i>*</i></label><input id="f-d" list="dl-od" placeholder="Select doctor" autocomplete="off"/></div>
+      <div class="field"><label>Hospital <i>*</i></label><div class="dlc"><input id="f-h" placeholder="Select hospital" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div>
+      <div class="field"><label>Doctor <i>*</i></label><div class="dlc"><input id="f-d" placeholder="Select doctor" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div>
       <div class="field"><label>Received By <i>*</i></label><input id="f-rb" placeholder="Person receiving the item" autocomplete="off"/></div>
-      <div class="field"><label>Expected Return Date <i>*</i></label><input id="f-exp" type="date"/></div>
+      <div class="field"><label>Expected Return <i>*</i></label><div class="chips" id="chips"><button type="button" class="chip" data-h="3">After 3 hrs</button><button type="button" class="chip" data-h="6">6 hrs</button><button type="button" class="chip" data-h="12">12 hrs</button><button type="button" class="chip" data-h="24">24 hrs</button></div><input id="f-exp" type="datetime-local"/></div>
       <div class="field"><label>Notes <i>*</i></label><textarea id="f-note" placeholder="Notes"></textarea></div>
-      <div class="field"><label>DC Photo (camera) <i>*</i></label><div class="shot" id="s-dc" data-k="dc"><i class="ti ti-camera" style="font-size:26px"></i>Tap to capture</div></div>
-      <div class="field"><label>Item Photo (camera) <i>*</i></label><div class="shot" id="s-it" data-k="it"><i class="ti ti-camera" style="font-size:26px"></i>Tap to capture</div></div>
+      <div class="field"><label>DC Photo <i>*</i> <span class="hint" data-hint></span></label><div class="shot" id="s-dc" data-k="dc"></div></div>
+      <div class="field"><label>Item Photo <i>*</i> <span class="hint" data-hint></span></label><div class="shot" id="s-it" data-k="it"></div></div>
     </div>
-    <div class="field" style="margin-top:12px"><label>Documents / photos (optional)</label>
-      <button class="btn sm" type="button" id="b-att"><i class="ti ti-paperclip"></i>Add files</button>
-      <input type="file" id="f-att" accept="image/*,.pdf" multiple style="display:none"/>
-      <div class="atts" id="atts"></div></div>
     <div style="margin-top:14px;display:flex;gap:8px"><button class="btn pri" id="b-save"><i class="ti ti-logout"></i>Check Out</button><button class="btn" id="b-clr">Clear</button></div>
   </div>
 
@@ -102,7 +105,6 @@ video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
   <div id="p-done" style="display:none"></div>
   <div id="p-sum" style="display:none"></div>
 </div>
-<datalist id="dl-oh"></datalist><datalist id="dl-od"></datalist>
 
 <!-- Check-In modal: Returned By only -->
 <div class="ov" id="ov-in"><div class="modal">
@@ -149,7 +151,25 @@ function applyRows(rows){const pa=[];
 const uniq=a=>[...new Set(a.map(p=>p.name))].sort((x,y)=>x.localeCompare(y));
 const doctors=()=>uniq(parties.filter(p=>DR.test(p.type)));
 const hospitals=()=>{let H=parties.filter(p=>!DR.test(p.type)&&HP.test(p.type));if(!H.length)H=parties.filter(p=>!DR.test(p.type));return uniq(H)};
-function fillOpt(){const fl=(id,L)=>{$(id).innerHTML=L.map(n=>`<option value="${esc(n)}"></option>`).join('')};fl('dl-od',doctors());fl('dl-oh',hospitals())}
+/* dropdown fields — Bills' dlc pattern: typeable input + ▾ arrow + filtered list, value must be a list item */
+const ARW='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg>';
+const mtch=(q,h)=>String(q||'').toLowerCase().split(/\s+/).filter(Boolean).every(w=>String(h).toLowerCase().includes(w));
+let DP=null,DI=null;
+function dpanel(){if(!DP){DP=document.createElement('div');DP.className='dlc-panel';DP.onmousedown=e=>{e.preventDefault();const o=e.target.closest('.o');if(o&&DI){DI.value=o.dataset.v;dclose()}};document.body.appendChild(DP)}return DP}
+const dsrc=i=>i.id==='f-h'?hospitals():doctors();
+function dclose(){if(DP)DP.classList.remove('open');if(DI)DI.parentNode.classList.remove('open')}
+function dshow(inp,q){DI=inp;const p=dpanel(),L=dsrc(inp).filter(n=>mtch(q,n)).slice(0,300);
+  p.innerHTML=L.length?L.map(n=>`<div class="o" data-v="${esc(n)}">${esc(n)}</div>`).join(''):'<div class="none">'+(parties.length?'No match':'List is loading…')+'</div>';
+  const r=inp.parentNode.getBoundingClientRect(),w=Math.max(r.width,200),below=innerHeight-r.bottom;
+  p.style.width=w+'px';p.style.left=Math.max(0,Math.min(r.left,innerWidth-w-6))+'px';
+  if(below<180&&r.top>below){p.style.top='auto';p.style.bottom=(innerHeight-r.top+4)+'px';p.style.maxHeight=Math.min(260,r.top-10)+'px'}else{p.style.bottom='auto';p.style.top=(r.bottom+4)+'px';p.style.maxHeight=Math.min(260,below-10)+'px'}
+  p.classList.add('open');inp.parentNode.classList.add('open')}
+function fillOpt(){if(DP&&DP.classList.contains('open')&&DI)dshow(DI,'')}
+function initDd(id){const inp=$(id),arw=inp.parentNode.querySelector('.dlc-arrow');arw.innerHTML=ARW;
+  inp.onfocus=()=>{inp.select();dshow(inp,'')};inp.oninput=()=>dshow(inp,inp.value);
+  inp.onblur=()=>setTimeout(()=>{dclose();const L=dsrc(inp),m=L.find(n=>norm(n)===norm(inp.value));inp.value=m||''},150);   // only list values are kept
+  arw.onmousedown=e=>{e.preventDefault();if(DP&&DP.classList.contains('open')&&DI===inp){dclose();return}inp.focus();dshow(inp,'')}}
+['f-h','f-d'].forEach(initDd);window.addEventListener('scroll',dclose,true);
 const cache=AP2Cache.create({indicator:'cache-ind',toast:(m,t)=>showToast(m,t),
   title:()=>'Up to date · '+hospitals().length+' hospitals · '+doctors().length+' doctors',
   onRows:rows=>{applyRows(rows);fillOpt();return parties.length}});
@@ -165,11 +185,15 @@ const Feed=AP2Read.watch('ap2_checkInOut',{pick:d=>d&&Array.isArray(d.CheckInOut
   onData:d=>{recs=d.CheckInOut.filter(a=>Array.isArray(a)&&String(a[0])&&String(a[0])!=='ID').map(mapRow);loaded=true;render()}});
 const post=(a,p)=>AP2Api.post(a,p);
 const active=()=>recs.filter(r=>r.status==='Checked Out'),done=()=>recs.filter(r=>r.status==='Checked In');
-const isLate=r=>r.status==='Checked Out'&&r.exp&&r.exp<today();
+const isLate=r=>r.status==='Checked Out'&&r.exp&&new Date(r.exp)<new Date();
 const findActive=dc=>active().find(r=>norm(r.dc)===norm(dc));
 
 /* ═══ CAMERA (manual capture only) + uploads — images are downscaled before upload; docs ≤ 8 MB like docPortal ═══ */
-const shots={dc:'',it:''};let atts=[],stream=null,camRes=null;
+/* device rule — phone: camera only (mandatory) · iPad/tablet: camera or upload · laptop/desktop: upload only */
+const UA=navigator.userAgent,isTab=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||(/Android/.test(UA)&&!/Mobile/.test(UA));
+const isPhone=!isTab&&/iPhone|iPod|Android.*Mobile|Mobile.*Android/.test(UA);
+const MODE=isPhone?'cam':isTab?'both':'file';
+const shots={dc:'',it:''};let stream=null,camRes=null;
 function shrink(src,max=1280,qlt=.72){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qlt))};i.onerror=()=>rej(new Error('Image read failed'));i.src=src})}
 const readB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=()=>rej(new Error('Read failed'));r.readAsDataURL(f)});
 function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('ov-cam').classList.remove('open')}
@@ -184,16 +208,14 @@ async function capture(label){
 $('cam-go').onclick=async()=>{const v=$('cam-v');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
   const d=await shrink(c.toDataURL('image/jpeg',.9));closeCam();camRes&&camRes(d);camRes=null};
 $('cam-x').onclick=()=>{closeCam();camRes&&camRes(null);camRes=null};
-async function shoot(k){const d=await capture(k==='dc'?'DC Photo':'Item Photo');if(!d)return;shots[k]=d;drawShots()}
+function pickFile(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';
+  i.onchange=async()=>{const f=i.files[0];if(!f)return res(null);if(f.size>8*1024*1024){showToast('File is over 8 MB','error');return res(null)}try{res(await shrink(await readB64(f)))}catch(e){showToast(e.message,'error');res(null)}};i.click()})}
+async function shoot(k,how){const d=how==='file'?await pickFile():await capture(k==='dc'?'DC Photo':'Item Photo');if(!d)return;shots[k]=d;drawShots()}
 function drawShots(){[['dc','s-dc','DC Photo'],['it','s-it','Item Photo']].forEach(([k,id,l])=>{const e=$(id);e.classList.toggle('done',!!shots[k]);
-  e.innerHTML=shots[k]?`<img src="${shots[k]}" alt="${l}"/><span class="dim" style="padding:4px">Tap to retake</span>`:'<i class="ti ti-camera" style="font-size:26px"></i>Tap to capture'})}
-document.querySelectorAll('.shot').forEach(e=>e.onclick=()=>shoot(e.dataset.k));
-$('b-att').onclick=()=>$('f-att').click();
-$('f-att').onchange=async e=>{for(const f of e.target.files){if(f.size>8*1024*1024){showToast(f.name+' is over 8 MB','error');continue}
-  try{const pdf=f.type==='application/pdf';atts.push({name:f.name,mime:pdf?f.type:'image/jpeg',data:pdf?await readB64(f):await shrink(await readB64(f),1600,.8)})}catch(er){showToast(er.message,'error')}}
-  e.target.value='';drawAtts()};
-function drawAtts(){$('atts').innerHTML=atts.map((a,i)=>`<div class="att" data-pv="${i}"><i class="ti ${a.mime==='application/pdf'?'ti-file-type-pdf':'ti-photo'}"></i><span>${esc(a.name)}</span><b class="x" data-rm="${i}">✕</b></div>`).join('')}
-$('atts').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){atts.splice(+r.dataset.rm,1);drawAtts();return}const p=e.target.closest('[data-pv]');if(p)openPv('Attachments',atts.map(a=>({label:a.name,src:a.data,pdf:a.mime==='application/pdf'})),+p.dataset.pv)};
+  const cam=MODE!=='file'?`<button type="button" class="btn sm" data-sh="${k}" data-how="cam"><i class="ti ti-camera"></i>${shots[k]?'Retake':'Camera'}</button>`:'',up=MODE!=='cam'?`<button type="button" class="btn sm" data-sh="${k}" data-how="file"><i class="ti ti-upload"></i>${shots[k]?'Replace':'Attach photo'}</button>`:'';
+  e.innerHTML=(shots[k]?`<img src="${shots[k]}" alt="${l}"/>`:`<i class="ti ti-${MODE==='file'?'photo':'camera'}" style="font-size:26px"></i>`)+`<div class="row">${cam}${up}</div>`});
+  document.querySelectorAll('[data-hint]').forEach(h=>h.textContent=MODE==='cam'?'(camera only)':MODE==='both'?'(camera or upload)':'(attach photo)')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b)shoot(b.dataset.sh,b.dataset.how)});
 
 /* ═══ PREVIEW (docPortal rules: Drive link → /preview iframe · base64 image → img · base64 pdf → iframe) ═══ */
 let pv={t:'',items:[],i:0};
@@ -211,9 +233,11 @@ function pvRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const m=media(r)
 let saving=false;
 async function checkOut(){
   if(saving)return;
-  const dc=$('f-dc').value.trim(),h=$('f-h').value.trim(),d=$('f-d').value.trim(),rb=$('f-rb').value.trim(),exp=$('f-exp').value,note=$('f-note').value.trim();
-  const miss=!dc?'DC Number':!h?'Hospital':!d?'Doctor':!rb?'Received By':!exp?'Expected Return Date':!note?'Notes':!shots.dc?'DC Photo':!shots.it?'Item Photo':'';
+  const dc=$('f-dc').value.trim(),h=$('f-h').value.trim(),d=$('f-d').value.trim(),rb=$('f-rb').value.trim(),expV=$('f-exp').value,note=$('f-note').value.trim();
+  const miss=!dc?'DC Number':!h?'Hospital':!d?'Doctor':!rb?'Received By':!expV?'Expected Return':!note?'Notes':!shots.dc?'DC Photo':!shots.it?'Item Photo':'';
   if(miss)return showToast(miss+' is required','error');
+  if(new Date(expV)<=new Date())return showToast('Expected Return must be in the future','error');
+  const exp=new Date(expV).toISOString();
   if(!hospitals().some(x=>norm(x)===norm(h)))return showToast('Choose the Hospital from the list','error');
   if(!doctors().some(x=>norm(x)===norm(d)))return showToast('Choose the Doctor from the list','error');
   if(!loaded)return showToast('Still loading — please wait a moment','error');
@@ -221,15 +245,15 @@ async function checkOut(){
   try{await Feed.refreshFromServer().catch(()=>{});                       // fresh copy before the duplicate check
     if(findActive(dc))throw new Error('DC '+dc+' is already checked out — check it in first');
     let t=Date.now(),id=tsId(t);const used=new Set(recs.map(r=>r.id));while(used.has(id))id=tsId(++t);
-    const rec={id,dc,hospital:h,doctor:d,receivedBy:rb,expectedReturn:exp,notes:note,dcPhoto:shots.dc,itemPhoto:shots.it,attachments:atts};
+    const rec={id,dc,hospital:h,doctor:d,receivedBy:rb,expectedReturn:exp,notes:note,dcPhoto:shots.dc,itemPhoto:shots.it};
     showToast('Saving & uploading photos…');
     await post('addCheckOut',{record:rec});
-    const loc=mapRow([id,dc,h,d,rb,exp,note,'Checked Out',new Date().toISOString(),'',shots.dc,shots.it,atts.map(a=>({n:a.name,m:a.mime,u:a.data})),'','','',new Date().toISOString(),'']);
+    const loc=mapRow([id,dc,h,d,rb,exp,note,'Checked Out',new Date().toISOString(),'',shots.dc,shots.it,[],'','','',new Date().toISOString(),'']);
     recs.unshift(loc);render();clearForm();showToast('Checked out — DC '+dc,'success');setTab('act');
     Feed.refreshFromServer().catch(()=>{});                                  // replace optimistic row with the server copy (Updated On/By filled by backend)
   }catch(e){showToast('Not saved: '+e.message,'error')}
   saving=false;$('b-save').disabled=false}
-function clearForm(){['f-dc','f-h','f-d','f-rb','f-exp','f-note'].forEach(i=>$(i).value='');shots.dc=shots.it='';atts=[];drawShots();drawAtts()}
+function clearForm(){['f-dc','f-h','f-d','f-rb','f-exp','f-note'].forEach(i=>$(i).value='');shots.dc=shots.it='';document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));drawShots()}
 $('b-save').onclick=checkOut;$('b-clr').onclick=clearForm;
 
 /* ═══ CHECK-IN — updates the original row (Returned By only) ═══ */
@@ -257,7 +281,7 @@ function bar(k,n){return `<div class="bar"><input data-q="${k}" value="${esc(q[k
 function rActive(){const L=active().filter(r=>mm(r,q.act)).sort((a,b)=>b.outOn.localeCompare(a.outOn));
   return bar('act',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Expected</th><th>Notes</th><th>Photos</th><th></th>',
    L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td>${fmt(r.outOn)}<div class="dim">${esc(r.outBy)}</div></td>
-   <td>${fmtD(r.exp)} ${isLate(r)?'<span class="badge b-late">Overdue</span>':''}</td><td>${esc(r.note)}</td><td>${files(r)}</td>
+   <td>${fmt(r.exp)} ${isLate(r)?'<span class="badge b-late">Overdue</span>':''}</td><td>${esc(r.note)}</td><td>${files(r)}</td>
    <td><button class="btn sm grn" data-in="${esc(r.id)}"><i class="ti ti-login"></i>Check-In</button></td></tr>`).join(''))}
 function rDone(){const L=done().filter(r=>mm(r,q.done)).sort((a,b)=>b.inOn.localeCompare(a.inOn));
   return bar('done',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Returned By</th><th>In On</th><th>Photos</th><th>Updated</th>',
@@ -281,7 +305,10 @@ $('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t)setTab(t.dataset
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.q;if(!k)return;q[k]=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('[data-q="'+k+'"]');if(n){n.focus();n.setSelectionRange(pos,pos)}});
 $('refresh').onclick=async()=>{try{await Feed.refreshFromServer();cache.requestRefresh&&cache.requestRefresh(true);showToast('Refreshed','success')}catch(e){showToast('Refresh failed: '+e.message,'error')}};
 
-drawShots();render();$('f-exp').min=today();
+const lt=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+$('chips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));$('f-exp').value=lt(new Date(Date.now()+ +c.dataset.h*36e5))};
+$('f-exp').oninput=()=>document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+drawShots();render();
 Feed.read().catch(e=>showToast('Could not load records: '+e.message,'error'));
 setInterval(()=>{Feed.read().catch(()=>{})},15000);
 </script>
