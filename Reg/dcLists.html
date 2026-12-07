@@ -17,7 +17,7 @@ body{background:var(--bg);color:var(--text);font:13px/1.5 var(--font);min-height
 .top h1{font-size:16px;font-weight:700;flex:1;display:flex;gap:8px;align-items:center}
 .ib{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius);width:34px;height:34px;cursor:pointer;font-size:16px}
 .ib.warn{color:var(--amber)}.ib.ok{color:var(--teal)}
-.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.wrap{width:100%;max-width:none;margin:0 auto;padding:16px clamp(10px,2vw,28px)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .tab{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius);padding:8px 14px;font:600 12px var(--font);cursor:pointer;display:flex;gap:6px;align-items:center}
 .tab.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
@@ -41,8 +41,11 @@ textarea{min-height:64px;resize:vertical}
 .bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.bar input{max-width:280px}.bar .sp{flex:1}
 .tw{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-lg)}
 table{width:100%;border-collapse:collapse;font-size:12px}
-th{background:var(--bg3);color:var(--text2);text-align:left;padding:9px 10px;font-size:11px;text-transform:uppercase;white-space:nowrap}
-td{padding:9px 10px;border-top:1px solid var(--border);vertical-align:middle}
+th{background:var(--bg3);color:var(--text2);text-align:left;padding:9px 12px;font-size:11px;text-transform:uppercase;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+.nw{display:flex;align-items:center;gap:8px;white-space:nowrap}.ico{padding:4px 7px;font-size:14px}.ico i{pointer-events:none}
+.tw table{min-width:100%;width:max-content}
+@media(max-width:700px){.top{padding:10px 12px}.kpis{grid-template-columns:repeat(2,1fr)}.bar input{max-width:none;flex:1}.tab{flex:1;justify-content:center}}
 td.n,th.n{text-align:right;font-family:var(--mono)}tfoot td{font-weight:700;background:var(--bg3)}
 .mono{font-family:var(--mono);font-weight:600}.dim{color:var(--text3);font-size:11px}
 .badge{border-radius:10px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
@@ -68,6 +71,14 @@ video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
 .dlc-panel{position:fixed;display:none;z-index:100000;background:var(--surface2);color:var(--text);border:1.5px solid var(--border2);border-radius:8px;box-shadow:var(--shadow-lg);max-height:260px;overflow-y:auto}
 .dlc-panel.open{display:block}.dlc-panel .o{padding:8px 12px;cursor:pointer;font-weight:600}.dlc-panel .o:hover,.dlc-panel .o.act{background:var(--accent-dim)}.dlc-panel .none{padding:8px 12px;color:var(--text3)}
 </style>
+<!-- same shared cache layer as Bills (Master-sheet cache → Hospital / Doctor lists) -->
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheWatcher.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/api.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheSync.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheRead.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/auth.js"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/accessGuard.js"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/dataLayer.js"></script>
 </head>
 <body>
 <div class="top">
@@ -170,9 +181,11 @@ function initDd(id){const inp=$(id),arw=inp.parentNode.querySelector('.dlc-arrow
 ['f-h','f-d'].forEach(initDd);window.addEventListener('scroll',dclose,true);
 const DEMO=[['Hospital','Al Zahra Hospital'],['Hospital','Saqr Hospital'],['Hospital','RAK Hospital'],['Hospital','Sheikh Khalifa Medical City'],['Hospital','NMC Specialty Hospital'],['Hospital','Ibrahim Bin Hamad Hospital'],
  ['Doctor','Dr. Ahmed Khan'],['Doctor','Dr. Sara Malik'],['Doctor','Dr. Omar Farooq'],['Doctor','Dr. Layla Hassan'],['Doctor','Dr. John Mathew']];
-parties=DEMO.map(([t,n])=>({name:n,type:norm(t)}));
-const cache={requestRefresh(){}};
-(function(){const b=$('cache-ind');b.className='ib ok';b.title='Prototype · demo hospitals & doctors';})();
+const demoParties=DEMO.map(([t,n])=>({name:n,type:norm(t)}));let fromCache=false;
+parties=demoParties;                                   // fallback only — replaced as soon as the Master cache delivers rows
+const cache=typeof AP2Cache!=='undefined'?AP2Cache.create({indicator:'cache-ind',toast:(m,t)=>showToast(m,t),
+  title:()=>(fromCache?'Master cache':'Demo list (cache not loaded)')+' · '+hospitals().length+' hospitals · '+doctors().length+' doctors',
+  onRows:rows=>{applyRows(rows);fromCache=parties.length>0;if(!fromCache)parties=demoParties;fillOpt();return parties.length}}):{requestRefresh(){},start(){}};
 
 /* ═══ DATA — single sheet "CheckInOut", one row per DC for its whole life (inOut single-sheet logic).
    row = [ID,DC No,Hospital,Doctor,Received By,Expected Return,Notes,Status,Checked Out On,Checked Out By,DC Photo,Item Photo,Attachments(JSON),Returned By,Checked In On,Checked In By,Updated On,Updated By] */
@@ -285,17 +298,22 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');i
 
 /* ═══ LISTINGS + PIVOT ═══ */
 const mm=(r,s)=>String(s||'').toLowerCase().split(/\s+/).filter(Boolean).every(w=>[r.dc,r.hosp,r.doc,r.recvBy,r.retBy,r.note].join(' ').toLowerCase().includes(w));
+const phb=(r,f,l,ic)=>r[f]?`<button class="btn sm ico" data-ph="${esc(r.id)}:${f}" title="${l}" aria-label="${l}"><i class="ti ${ic}"></i></button>`:'';
+const outPh=r=>'<span class="nw">'+phb(r,'dcPh','Check-Out DC photo','ti-file-invoice')+phb(r,'itPh','Check-Out Item photo','ti-package')+'</span>';
+const inPh=r=>'<span class="nw">'+phb(r,'retDc','Check-In DC photo','ti-file-invoice')+phb(r,'retIt','Check-In Item photo','ti-package')+'</span>';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const[id,f]=b.dataset.ph.split(':'),r=recs.find(x=>x.id===id);if(!r||!r[f])return;
+  const L={dcPh:'Check-Out DC Photo',itPh:'Check-Out Item Photo',retDc:'Check-In DC Photo',retIt:'Check-In Item Photo'};openPv('DC '+r.dc,[{label:L[f],src:r[f]}],0)});
 const files=r=>{const n=media(r).length;return n?`<button class="btn sm" data-view="${esc(r.id)}"><i class="ti ti-photo"></i>${n}</button>`:'<span class="dim">—</span>'};
 function tbl(head,body,foot){return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="12" class="empty">${loaded?'Nothing here':'Loading…'}</td></tr>`}</tbody>${foot||''}</table></div>`}
 function bar(k,n){return `<div class="bar"><input data-q="${k}" value="${esc(q[k])}" placeholder="Search DC, hospital, doctor, person…"/><span class="sp"></span><span class="dim">${n} item(s)</span></div>`}
 function rActive(){const L=active().filter(r=>mm(r,q.act)).sort((a,b)=>b.outOn.localeCompare(a.outOn));
-  return bar('act',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Expected</th><th>Notes</th><th>Photos</th><th></th>',
-   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td>${fmt(r.outOn)}<div class="dim">${esc(r.outBy)}</div></td>
-   <td>${fmt(r.exp)} ${isLate(r)?'<span class="badge b-late">Overdue</span>':''}</td><td>${esc(r.note)}</td><td>${files(r)}</td>
+  return bar('act',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Expected</th><th>Notes</th><th></th>',
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td><div class="nw">${fmt(r.outOn)}${outPh(r)}</div><div class="dim">${esc(r.outBy)}</div></td>
+   <td>${fmt(r.exp)} ${isLate(r)?'<span class="badge b-late">Overdue</span>':''}</td><td>${esc(r.note)}</td>
    <td><button class="btn sm grn" data-in="${esc(r.id)}"><i class="ti ti-login"></i>Check-In</button></td></tr>`).join(''))}
 function rDone(){const L=done().filter(r=>mm(r,q.done)).sort((a,b)=>b.inOn.localeCompare(a.inOn));
-  return bar('done',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Returned By</th><th>In On</th><th>Return Notes</th><th>Photos</th><th>Updated</th>',
-   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td>${fmt(r.outOn)}</td><td>${esc(r.retBy)}</td><td>${fmt(r.inOn)}</td><td>${esc(r.retNote)}</td><td>${files(r)}</td>
+  return bar('done',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Returned By</th><th>In On</th><th>Return Notes</th><th>Updated</th>',
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td><div class="nw">${fmt(r.outOn)}${outPh(r)}</div></td><td>${esc(r.retBy)}</td><td><div class="nw">${fmt(r.inOn)}${inPh(r)}</div></td><td>${esc(r.retNote)}</td>
    <td>${fmt(r.updOn)}<div class="dim">${esc(r.updBy)}</div></td></tr>`).join(''))}
 function rSum(){const m=new Map();recs.forEach(r=>{const k=r.hosp||'—',o=m.get(k)||{h:k,out:0,inn:0,act:0,late:0};o.out++;if(r.status==='Checked In')o.inn++;else{o.act++;if(isLate(r))o.late++}m.set(k,o)});
   const L=[...m.values()].sort((a,b)=>b.act-a.act||a.h.localeCompare(b.h)),T=L.reduce((t,o)=>({out:t.out+o.out,inn:t.inn+o.inn,act:t.act+o.act,late:t.late+o.late}),{out:0,inn:0,act:0,late:0});
@@ -319,6 +337,7 @@ $('reset').onclick=()=>{if(!confirm('Delete all prototype records on this browse
 const lt=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
 $('chips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));$('f-exp').value=lt(new Date(Date.now()+ +c.dataset.h*36e5))};
 $('f-exp').oninput=()=>document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+cache.start();
 drawShots();render();
 Feed.read().catch(e=>showToast('Could not load records: '+e.message,'error'));
 setInterval(()=>{Feed.read().catch(()=>{})},15000);
