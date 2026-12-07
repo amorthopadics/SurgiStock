@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Check-In / Check-Out</title>
+<title>Check-In / Check-Out · Prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
@@ -68,19 +68,12 @@ video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
 .dlc-panel{position:fixed;display:none;z-index:100000;background:var(--surface2);color:var(--text);border:1.5px solid var(--border2);border-radius:8px;box-shadow:var(--shadow-lg);max-height:260px;overflow-y:auto}
 .dlc-panel.open{display:block}.dlc-panel .o{padding:8px 12px;cursor:pointer;font-weight:600}.dlc-panel .o:hover,.dlc-panel .o.act{background:var(--accent-dim)}.dlc-panel .none{padding:8px 12px;color:var(--text3)}
 </style>
-<!-- same shared layer as Bills (session, cache, API, dropdown cache) -->
-<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheWatcher.js?v=1"></script>
-<script src="https://amorthopadics.github.io/SurgiStock/shared/api.js?v=1"></script>
-<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheSync.js?v=1"></script>
-<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheRead.js?v=1"></script>
-<script src="https://amorthopadics.github.io/SurgiStock/shared/auth.js"></script>
-<script src="https://amorthopadics.github.io/SurgiStock/shared/accessGuard.js"></script>
-<script src="https://amorthopadics.github.io/SurgiStock/shared/dataLayer.js"></script>
 </head>
 <body>
 <div class="top">
-  <h1><i class="ti ti-arrows-exchange"></i>Check-In / Check-Out</h1>
+  <h1><i class="ti ti-arrows-exchange"></i>Check-In / Check-Out <span class="badge b-out">PROTOTYPE · saved in this browser only</span></h1>
   <button class="ib warn" id="cache-ind" type="button" title="Loading…"><i class="ti ti-database"></i></button>
+  <button class="ib" id="reset" type="button" title="Reset demo data"><i class="ti ti-trash"></i></button>
   <button class="ib" id="refresh" type="button" title="Refresh"><i class="ti ti-refresh"></i></button>
 </div>
 <div class="wrap">
@@ -170,9 +163,11 @@ function initDd(id){const inp=$(id),arw=inp.parentNode.querySelector('.dlc-arrow
   inp.onblur=()=>setTimeout(()=>{dclose();const L=dsrc(inp),m=L.find(n=>norm(n)===norm(inp.value));inp.value=m||''},150);   // only list values are kept
   arw.onmousedown=e=>{e.preventDefault();if(DP&&DP.classList.contains('open')&&DI===inp){dclose();return}inp.focus();dshow(inp,'')}}
 ['f-h','f-d'].forEach(initDd);window.addEventListener('scroll',dclose,true);
-const cache=AP2Cache.create({indicator:'cache-ind',toast:(m,t)=>showToast(m,t),
-  title:()=>'Up to date · '+hospitals().length+' hospitals · '+doctors().length+' doctors',
-  onRows:rows=>{applyRows(rows);fillOpt();return parties.length}});
+const DEMO=[['Hospital','Al Zahra Hospital'],['Hospital','Saqr Hospital'],['Hospital','RAK Hospital'],['Hospital','Sheikh Khalifa Medical City'],['Hospital','NMC Specialty Hospital'],['Hospital','Ibrahim Bin Hamad Hospital'],
+ ['Doctor','Dr. Ahmed Khan'],['Doctor','Dr. Sara Malik'],['Doctor','Dr. Omar Farooq'],['Doctor','Dr. Layla Hassan'],['Doctor','Dr. John Mathew']];
+parties=DEMO.map(([t,n])=>({name:n,type:norm(t)}));
+const cache={requestRefresh(){}};
+(function(){const b=$('cache-ind');b.className='ib ok';b.title='Prototype · demo hospitals & doctors';})();
 
 /* ═══ DATA — single sheet "CheckInOut", one row per DC for its whole life (inOut single-sheet logic).
    row = [ID,DC No,Hospital,Doctor,Received By,Expected Return,Notes,Status,Checked Out On,Checked Out By,DC Photo,Item Photo,Attachments(JSON),Returned By,Checked In On,Checked In By,Updated On,Updated By] */
@@ -181,9 +176,18 @@ const J=s=>{try{return JSON.parse(s)||[]}catch(e){return[]}};
 const mapRow=a=>({id:String(a[0]),dc:String(a[1]||''),hosp:String(a[2]||''),doc:String(a[3]||''),recvBy:String(a[4]||''),exp:String(a[5]||''),note:String(a[6]||''),
   status:/^checked.?in$/i.test(String(a[7]))?'Checked In':'Checked Out',outOn:String(a[8]||''),outBy:String(a[9]||''),dcPh:String(a[10]||''),itPh:String(a[11]||''),atts:Array.isArray(a[12])?a[12]:J(a[12]),
   retBy:String(a[13]||''),inOn:String(a[14]||''),inBy:String(a[15]||''),updOn:String(a[16]||''),updBy:String(a[17]||'')});
-const Feed=AP2Read.watch('ap2_dcList',{pick:d=>d&&Array.isArray(d.CheckInOut)?d:null,apiType:'checkInOut',
-  onData:d=>{recs=d.CheckInOut.filter(a=>Array.isArray(a)&&String(a[0])&&String(a[0])!=='ID').map(mapRow);loaded=true;render()}});
-const post=(a,p)=>AP2Api.post(a,p);
+/* ── PROTOTYPE STORE: rows live in localStorage in the exact sheet-row shape, so the backend can be plugged in later ── */
+const LSK='cio_proto_rows_v1',DEMO_USER='Demo User';
+const lsRows=()=>{try{return JSON.parse(localStorage.getItem(LSK))||[]}catch(e){return[]}};
+const lsSave=r=>{try{localStorage.setItem(LSK,JSON.stringify(r))}catch(e){throw new Error('Browser storage full — press the bin icon to reset demo data')}};
+const Feed={async read(){recs=lsRows().map(mapRow);loaded=true;render()},refreshFromServer(){return this.read()}};
+async function post(a,p){const rows=lsRows(),now=new Date().toISOString();
+  if(a==='addCheckOut'){const r=p.record,k=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+    if(rows.some(x=>k(x[1])===k(r.dc)&&x[7]==='Checked Out'))throw new Error('DC '+r.dc+' is already checked out');
+    rows.push([r.id,r.dc,r.hospital,r.doctor,r.receivedBy,r.expectedReturn,r.notes,'Checked Out',now,DEMO_USER,r.dcPhoto,r.itemPhoto,'[]','','','',now,DEMO_USER]);lsSave(rows);return{ok:true}}
+  if(a==='checkInItem'){const x=rows.find(y=>String(y[0])===String(p.id));if(!x)throw new Error('Record not found');if(x[7]!=='Checked Out')throw new Error('Already checked in');
+    x[7]='Checked In';x[13]=p.returnedBy;x[14]=now;x[15]=DEMO_USER;x[16]=now;x[17]=DEMO_USER;lsSave(rows);return{ok:true}}   // same row; photos untouched
+  throw new Error('Unknown action')}
 const active=()=>recs.filter(r=>r.status==='Checked Out'),done=()=>recs.filter(r=>r.status==='Checked In');
 const isLate=r=>r.status==='Checked Out'&&r.exp&&new Date(r.exp)<new Date();
 const findActive=dc=>active().find(r=>norm(r.dc)===norm(dc));
@@ -194,7 +198,7 @@ const UA=navigator.userAgent,isTab=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navig
 const isPhone=!isTab&&/iPhone|iPod|Android.*Mobile|Mobile.*Android/.test(UA);
 const MODE=isPhone?'cam':isTab?'both':'file';
 const shots={dc:'',it:''};let stream=null,camRes=null;
-function shrink(src,max=1280,qlt=.72){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qlt))};i.onerror=()=>rej(new Error('Image read failed'));i.src=src})}
+function shrink(src,max=900,qlt=.6){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qlt))};i.onerror=()=>rej(new Error('Image read failed'));i.src=src})}
 const readB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=()=>rej(new Error('Read failed'));r.readAsDataURL(f)});
 function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('ov-cam').classList.remove('open')}
 async function capture(label){
@@ -303,7 +307,8 @@ function render(){
   const f=document.activeElement;if(f&&f.dataset&&f.dataset.q){f.setSelectionRange(f.value.length,f.value.length)}}
 $('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t)setTab(t.dataset.t)};
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.q;if(!k)return;q[k]=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('[data-q="'+k+'"]');if(n){n.focus();n.setSelectionRange(pos,pos)}});
-$('refresh').onclick=async()=>{try{await Feed.refreshFromServer();cache.requestRefresh&&cache.requestRefresh(true);showToast('Refreshed','success')}catch(e){showToast('Refresh failed: '+e.message,'error')}};
+$('refresh').onclick=async()=>{await Feed.read();showToast('Refreshed','success')};
+$('reset').onclick=()=>{if(!confirm('Delete all prototype records on this browser?'))return;localStorage.removeItem(LSK);Feed.read();showToast('Demo data cleared','success')};
 
 const lt=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
 $('chips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));$('f-exp').value=lt(new Date(Date.now()+ +c.dataset.h*36e5))};
