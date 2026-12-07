@@ -181,7 +181,7 @@ const J=s=>{try{return JSON.parse(s)||[]}catch(e){return[]}};
 const mapRow=a=>({id:String(a[0]),dc:String(a[1]||''),hosp:String(a[2]||''),doc:String(a[3]||''),recvBy:String(a[4]||''),exp:String(a[5]||''),note:String(a[6]||''),
   status:/^checked.?in$/i.test(String(a[7]))?'Checked In':'Checked Out',outOn:String(a[8]||''),outBy:String(a[9]||''),dcPh:String(a[10]||''),itPh:String(a[11]||''),atts:Array.isArray(a[12])?a[12]:J(a[12]),
   retBy:String(a[13]||''),inOn:String(a[14]||''),inBy:String(a[15]||''),updOn:String(a[16]||''),updBy:String(a[17]||'')});
-const Feed=AP2Read.watch('ap2_checkInOut',{pick:d=>d&&Array.isArray(d.CheckInOut)?d:null,apiType:'checkInOut',
+const Feed=AP2Read.watch('ap2_dcList',{pick:d=>d&&Array.isArray(d.CheckInOut)?d:null,apiType:'checkInOut',
   onData:d=>{recs=d.CheckInOut.filter(a=>Array.isArray(a)&&String(a[0])&&String(a[0])!=='ID').map(mapRow);loaded=true;render()}});
 const post=(a,p)=>AP2Api.post(a,p);
 const active=()=>recs.filter(r=>r.status==='Checked Out'),done=()=>recs.filter(r=>r.status==='Checked In');
