@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Check-In / Check-Out</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
+<style>
+/* ═══ THEME — identical to Bills ═══ */
+:root,[data-theme="dark"]{--bg:#0d1117;--bg2:#161b22;--bg3:#1c2333;--surface:#21262d;--surface2:#2d333b;--border:#30363d;--border2:#444c56;--text:#e6edf3;--text2:#8b949e;--text3:#6e7681;--accent:#58a6ff;--accent-dim:rgba(88,166,255,.12);--teal:#39d353;--teal-dim:rgba(57,211,83,.12);--amber:#e3b341;--amber-dim:rgba(227,179,65,.12);--red:#f85149;--red-dim:rgba(248,81,73,.12);--radius:8px;--radius-lg:12px;--font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;--shadow-lg:0 8px 32px rgba(0,0,0,.6)}
+[data-theme="light"]{--bg:#f0f2f5;--bg2:#fff;--bg3:#e8ecf0;--surface:#fff;--surface2:#e2e7ed;--border:#c8d0d9;--border2:#9aa5b1;--text:#0d1117;--text2:#3d454f;--text3:#5a6370;--accent:#0550ae;--accent-dim:rgba(5,80,174,.12);--teal:#116329;--teal-dim:rgba(17,99,41,.13);--amber:#7d4e00;--amber-dim:rgba(125,78,0,.13);--red:#a8111b;--red-dim:rgba(168,17,27,.11);--shadow-lg:0 8px 32px rgba(0,0,0,.15)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:13px/1.5 var(--font);min-height:100vh}
+.top{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.top h1{font-size:16px;font-weight:700;flex:1;display:flex;gap:8px;align-items:center}
+.ib{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius);width:34px;height:34px;cursor:pointer;font-size:16px}
+.ib.warn{color:var(--amber)}.ib.ok{color:var(--teal)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius);padding:8px 14px;font:600 12px var(--font);cursor:pointer;display:flex;gap:6px;align-items:center}
+.tab.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.tab b{background:var(--surface2);border-radius:10px;padding:0 7px;font-size:11px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.field label i{color:var(--red);font-style:normal}
+input,textarea,select{width:100%;background:var(--bg);border:1.5px solid var(--border2);color:var(--text);border-radius:var(--radius);padding:9px 11px;font:500 13px var(--font);outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:64px;resize:vertical}
+.btn{background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:var(--radius);padding:9px 14px;font:600 12px var(--font);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.grn{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.sm{padding:5px 9px;font-size:11px}.btn:disabled{opacity:.5;cursor:not-allowed}
+.shot{border:1.5px dashed var(--border2);border-radius:var(--radius);min-height:110px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;cursor:pointer;color:var(--text2);overflow:hidden;position:relative;background:var(--bg)}
+.shot img{width:100%;max-height:170px;object-fit:cover;display:block}
+.shot.done{border-style:solid;border-color:var(--teal)}
+.atts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.att{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:5px 9px;font-size:11px;display:flex;gap:6px;align-items:center;cursor:pointer;max-width:200px}
+.att span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.att .x{color:var(--red)}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.bar input{max-width:280px}.bar .sp{flex:1}
+.tw{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-lg)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--bg3);color:var(--text2);text-align:left;padding:9px 10px;font-size:11px;text-transform:uppercase;white-space:nowrap}
+td{padding:9px 10px;border-top:1px solid var(--border);vertical-align:middle}
+td.n,th.n{text-align:right;font-family:var(--mono)}tfoot td{font-weight:700;background:var(--bg3)}
+.mono{font-family:var(--mono);font-weight:600}.dim{color:var(--text3);font-size:11px}
+.badge{border-radius:10px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.b-out{background:var(--amber-dim);color:var(--amber)}.b-in{background:var(--teal-dim);color:var(--teal)}.b-late{background:var(--red-dim);color:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px}
+.kpi small{color:var(--text2);font-size:11px;text-transform:uppercase}.kpi div{font:700 22px var(--mono)}
+.empty{text-align:center;color:var(--text3);padding:34px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.ov.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);width:100%;max-width:440px;box-shadow:var(--shadow-lg);max-height:94vh;overflow:auto}
+.modal.wide{max-width:760px}.mh{padding:13px 16px;border-bottom:1px solid var(--border);font-weight:700;display:flex;gap:8px;align-items:center}.mh .sp{flex:1}
+.mb{padding:16px;display:flex;flex-direction:column;gap:12px}.mf{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
+.pv{width:100%;height:60vh;border:0;border-radius:var(--radius);background:var(--bg)}img.pvi{max-width:100%;max-height:60vh;display:block;margin:auto;border-radius:var(--radius)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 16px;display:flex;gap:8px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:92vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}.toast.error{border-color:var(--red)}.toast.success{border-color:var(--teal)}
+</style>
+<!-- same shared layer as Bills (session, cache, API, dropdown cache) -->
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheWatcher.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/api.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheSync.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheRead.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/auth.js"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/accessGuard.js"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/dataLayer.js"></script>
+</head>
+<body>
+<div class="top">
+  <h1><i class="ti ti-arrows-exchange"></i>Check-In / Check-Out</h1>
+  <button class="ib warn" id="cache-ind" type="button" title="Loading…"><i class="ti ti-database"></i></button>
+  <button class="ib" id="refresh" type="button" title="Refresh"><i class="ti ti-refresh"></i></button>
+</div>
+<div class="wrap">
+  <div class="tabs" id="tabs"></div>
+
+  <!-- CHECK-OUT FORM -->
+  <div id="p-out" class="card">
+    <div class="grid">
+      <div class="field"><label>DC Number <i>*</i></label><input id="f-dc" placeholder="Enter DC number" autocomplete="off"/></div>
+      <div class="field"><label>Hospital <i>*</i></label><input id="f-h" list="dl-oh" placeholder="Select hospital" autocomplete="off"/></div>
+      <div class="field"><label>Doctor <i>*</i></label><input id="f-d" list="dl-od" placeholder="Select doctor" autocomplete="off"/></div>
+      <div class="field"><label>Received By <i>*</i></label><input id="f-rb" placeholder="Person receiving the item" autocomplete="off"/></div>
+      <div class="field"><label>Expected Return Date <i>*</i></label><input id="f-exp" type="date"/></div>
+      <div class="field"><label>Notes <i>*</i></label><textarea id="f-note" placeholder="Notes"></textarea></div>
+      <div class="field"><label>DC Photo (camera) <i>*</i></label><div class="shot" id="s-dc" data-k="dc"><i class="ti ti-camera" style="font-size:26px"></i>Tap to capture</div></div>
+      <div class="field"><label>Item Photo (camera) <i>*</i></label><div class="shot" id="s-it" data-k="it"><i class="ti ti-camera" style="font-size:26px"></i>Tap to capture</div></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>Documents / photos (optional)</label>
+      <button class="btn sm" type="button" id="b-att"><i class="ti ti-paperclip"></i>Add files</button>
+      <input type="file" id="f-att" accept="image/*,.pdf" multiple style="display:none"/>
+      <div class="atts" id="atts"></div></div>
+    <div style="margin-top:14px;display:flex;gap:8px"><button class="btn pri" id="b-save"><i class="ti ti-logout"></i>Check Out</button><button class="btn" id="b-clr">Clear</button></div>
+  </div>
+
+  <div id="p-act" style="display:none"></div>
+  <div id="p-done" style="display:none"></div>
+  <div id="p-sum" style="display:none"></div>
+</div>
+<datalist id="dl-oh"></datalist><datalist id="dl-od"></datalist>
+
+<!-- Check-In modal: Returned By only -->
+<div class="ov" id="ov-in"><div class="modal">
+  <div class="mh"><i class="ti ti-login"></i>Check-In <span class="sp"></span><span class="mono dim" id="ci-dc"></span></div>
+  <div class="mb"><div class="dim" id="ci-meta"></div>
+    <div class="field"><label>Returned By <i>*</i></label><input id="ci-by" placeholder="Person returning the item" autocomplete="off"/></div></div>
+  <div class="mf"><button class="btn" data-close="ov-in">Cancel</button><button class="btn grn" id="ci-go"><i class="ti ti-check"></i>Confirm Check-In</button></div>
+</div></div>
+<!-- Camera -->
+<div class="ov" id="ov-cam"><div class="modal">
+  <div class="mh"><i class="ti ti-camera"></i><span id="cam-t">Camera</span></div>
+  <div class="mb"><video id="cam-v" playsinline muted autoplay></video></div>
+  <div class="mf"><button class="btn" id="cam-x">Cancel</button><button class="btn pri" id="cam-go"><i class="ti ti-camera"></i>Capture</button></div>
+</div></div>
+<!-- Preview -->
+<div class="ov" id="ov-pv"><div class="modal wide">
+  <div class="mh"><i class="ti ti-eye"></i><span id="pv-t"></span><span class="sp"></span><button class="btn sm" id="pv-p">‹</button><span class="dim" id="pv-n"></span><button class="btn sm" id="pv-n2">›</button><button class="btn sm" data-close="ov-pv">✕</button></div>
+  <div class="mb" id="pv-b"></div>
+</div></div>
+<div class="toast" id="toast"><i id="toast-icon" class="ti ti-info-circle"></i><span id="toast-msg"></span></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s==null?'':s).trim().replace(/\s+/g,' ').toLowerCase();
+const p2=n=>String(n).padStart(2,'0');
+const tsId=t=>{const d=new Date(t);return''+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())+String(d.getMilliseconds()).padStart(3,'0')};
+const today=()=>new Date().toISOString().slice(0,10);
+const fmt=s=>{if(!s)return'—';const d=new Date(s);return isNaN(d)?esc(s):d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const fmtD=s=>{if(!s)return'—';const d=new Date(s);return isNaN(d)?esc(s):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
+function showToast(msg,type){const t=$('toast');t.className='toast show'+(type?' '+type:'');$('toast-icon').className='ti '+(type==='error'?'ti-alert-circle':type==='success'?'ti-circle-check':'ti-info-circle');$('toast-msg').textContent=msg;clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.classList.remove('show'),type==='error'?8000:2600)}
+
+/* ═══ HOSPITAL / DOCTOR — exactly Bills' method: Master-sheet cache rows → parties (Description = Customer) → split by type label ═══ */
+const DR=/doctor|\bdr\b|physician|surgeon/i,HP=/hospital|clinic|medical\s*cent|health\s*care/i;
+const IGN=/^(item\s*names?|item\s*lists?|item\s*categor(y|ies)|stores?(\s*branch)?|medical\s*domains?|material\s*sources?|specs)$/i;
+let parties=[];
+function applyRows(rows){const pa=[];
+  rows.forEach(r=>{if(!Array.isArray(r)||String(r[0]).toLowerCase()==='id')return;
+    const id=String(r[0]).trim(),kind=String(r[1]??'').trim(),a=String(r[2]??'').trim(),b=String(r[3]??'').trim(),stv=String(r[4]??'').trim();
+    if(!id||!kind||!a||IGN.test(kind)||/^suppliers?$/i.test(kind)||norm(b)!=='customer'||/^(inactive|in-active|no|0|false|disabled)$/i.test(stv))return;
+    pa.push({name:a,type:norm(kind)})});
+  parties=pa}
+const uniq=a=>[...new Set(a.map(p=>p.name))].sort((x,y)=>x.localeCompare(y));
+const doctors=()=>uniq(parties.filter(p=>DR.test(p.type)));
+const hospitals=()=>{let H=parties.filter(p=>!DR.test(p.type)&&HP.test(p.type));if(!H.length)H=parties.filter(p=>!DR.test(p.type));return uniq(H)};
+function fillOpt(){const fl=(id,L)=>{$(id).innerHTML=L.map(n=>`<option value="${esc(n)}"></option>`).join('')};fl('dl-od',doctors());fl('dl-oh',hospitals())}
+const cache=AP2Cache.create({indicator:'cache-ind',toast:(m,t)=>showToast(m,t),
+  title:()=>'Up to date · '+hospitals().length+' hospitals · '+doctors().length+' doctors',
+  onRows:rows=>{applyRows(rows);fillOpt();return parties.length}});
+
+/* ═══ DATA — single sheet "CheckInOut", one row per DC for its whole life (inOut single-sheet logic).
+   row = [ID,DC No,Hospital,Doctor,Received By,Expected Return,Notes,Status,Checked Out On,Checked Out By,DC Photo,Item Photo,Attachments(JSON),Returned By,Checked In On,Checked In By,Updated On,Updated By] */
+let recs=[],tab='out',q={act:'',done:''},loaded=false;
+const J=s=>{try{return JSON.parse(s)||[]}catch(e){return[]}};
+const mapRow=a=>({id:String(a[0]),dc:String(a[1]||''),hosp:String(a[2]||''),doc:String(a[3]||''),recvBy:String(a[4]||''),exp:String(a[5]||''),note:String(a[6]||''),
+  status:/^checked.?in$/i.test(String(a[7]))?'Checked In':'Checked Out',outOn:String(a[8]||''),outBy:String(a[9]||''),dcPh:String(a[10]||''),itPh:String(a[11]||''),atts:Array.isArray(a[12])?a[12]:J(a[12]),
+  retBy:String(a[13]||''),inOn:String(a[14]||''),inBy:String(a[15]||''),updOn:String(a[16]||''),updBy:String(a[17]||'')});
+const Feed=AP2Read.watch('ap2_checkInOut',{pick:d=>d&&Array.isArray(d.CheckInOut)?d:null,apiType:'checkInOut',
+  onData:d=>{recs=d.CheckInOut.filter(a=>Array.isArray(a)&&String(a[0])&&String(a[0])!=='ID').map(mapRow);loaded=true;render()}});
+const post=(a,p)=>AP2Api.post(a,p);
+const active=()=>recs.filter(r=>r.status==='Checked Out'),done=()=>recs.filter(r=>r.status==='Checked In');
+const isLate=r=>r.status==='Checked Out'&&r.exp&&r.exp<today();
+const findActive=dc=>active().find(r=>norm(r.dc)===norm(dc));
+
+/* ═══ CAMERA (manual capture only) + uploads — images are downscaled before upload; docs ≤ 8 MB like docPortal ═══ */
+const shots={dc:'',it:''};let atts=[],stream=null,camRes=null;
+function shrink(src,max=1280,qlt=.72){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qlt))};i.onerror=()=>rej(new Error('Image read failed'));i.src=src})}
+const readB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=()=>rej(new Error('Read failed'));r.readAsDataURL(f)});
+function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('ov-cam').classList.remove('open')}
+async function capture(label){
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      $('cam-t').textContent=label;$('cam-v').srcObject=stream;$('ov-cam').classList.add('open');
+      return new Promise(res=>{camRes=res})}
+    catch(e){showToast('Camera not available — '+e.message,'error')}}
+  return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');   // fallback: phone camera app
+    i.onchange=async()=>res(i.files[0]?await shrink(await readB64(i.files[0])):null);i.click()})}
+$('cam-go').onclick=async()=>{const v=$('cam-v');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  const d=await shrink(c.toDataURL('image/jpeg',.9));closeCam();camRes&&camRes(d);camRes=null};
+$('cam-x').onclick=()=>{closeCam();camRes&&camRes(null);camRes=null};
+async function shoot(k){const d=await capture(k==='dc'?'DC Photo':'Item Photo');if(!d)return;shots[k]=d;drawShots()}
+function drawShots(){[['dc','s-dc','DC Photo'],['it','s-it','Item Photo']].forEach(([k,id,l])=>{const e=$(id);e.classList.toggle('done',!!shots[k]);
+  e.innerHTML=shots[k]?`<img src="${shots[k]}" alt="${l}"/><span class="dim" style="padding:4px">Tap to retake</span>`:'<i class="ti ti-camera" style="font-size:26px"></i>Tap to capture'})}
+document.querySelectorAll('.shot').forEach(e=>e.onclick=()=>shoot(e.dataset.k));
+$('b-att').onclick=()=>$('f-att').click();
+$('f-att').onchange=async e=>{for(const f of e.target.files){if(f.size>8*1024*1024){showToast(f.name+' is over 8 MB','error');continue}
+  try{const pdf=f.type==='application/pdf';atts.push({name:f.name,mime:pdf?f.type:'image/jpeg',data:pdf?await readB64(f):await shrink(await readB64(f),1600,.8)})}catch(er){showToast(er.message,'error')}}
+  e.target.value='';drawAtts()};
+function drawAtts(){$('atts').innerHTML=atts.map((a,i)=>`<div class="att" data-pv="${i}"><i class="ti ${a.mime==='application/pdf'?'ti-file-type-pdf':'ti-photo'}"></i><span>${esc(a.name)}</span><b class="x" data-rm="${i}">✕</b></div>`).join('')}
+$('atts').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){atts.splice(+r.dataset.rm,1);drawAtts();return}const p=e.target.closest('[data-pv]');if(p)openPv('Attachments',atts.map(a=>({label:a.name,src:a.data,pdf:a.mime==='application/pdf'})),+p.dataset.pv)};
+
+/* ═══ PREVIEW (docPortal rules: Drive link → /preview iframe · base64 image → img · base64 pdf → iframe) ═══ */
+let pv={t:'',items:[],i:0};
+function openPv(t,items,i){pv={t,items,i:i||0};drawPv();$('ov-pv').classList.add('open')}
+function drawPv(){const it=pv.items[pv.i];if(!it)return;$('pv-t').textContent=pv.t+' · '+it.label;$('pv-n').textContent=(pv.i+1)+'/'+pv.items.length;
+  let h,s=it.src,m=/\/file\/d\/([^/?]+)/.exec(s)||/[?&]id=([^&]+)/.exec(s);
+  if(/^https?:/.test(s))h=`<iframe class="pv" src="${m?'https://drive.google.com/file/d/'+m[1]+'/preview':esc(s)}" allow="autoplay"></iframe><a class="btn sm" target="_blank" rel="noopener" href="${esc(s)}"><i class="ti ti-external-link"></i>Open in Drive</a>`;
+  else h=it.pdf?`<iframe class="pv" src="${s}"></iframe>`:`<img class="pvi" src="${s}" alt=""/>`;
+  $('pv-b').innerHTML=h}
+$('pv-p').onclick=()=>{pv.i=(pv.i-1+pv.items.length)%pv.items.length;drawPv()};$('pv-n2').onclick=()=>{pv.i=(pv.i+1)%pv.items.length;drawPv()};
+const media=r=>[r.dcPh&&{label:'DC Photo',src:r.dcPh},r.itPh&&{label:'Item Photo',src:r.itPh},...r.atts.map(a=>({label:a.n||a.name||'File',src:a.u||a.url,pdf:/pdf/i.test(a.m||a.mime||'')}))].filter(x=>x&&x.src);
+function pvRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const m=media(r);if(!m.length)return showToast('No photos or files saved','error');openPv('DC '+r.dc,m,0)}
+
+/* ═══ CHECK-OUT ═══ */
+let saving=false;
+async function checkOut(){
+  if(saving)return;
+  const dc=$('f-dc').value.trim(),h=$('f-h').value.trim(),d=$('f-d').value.trim(),rb=$('f-rb').value.trim(),exp=$('f-exp').value,note=$('f-note').value.trim();
+  const miss=!dc?'DC Number':!h?'Hospital':!d?'Doctor':!rb?'Received By':!exp?'Expected Return Date':!note?'Notes':!shots.dc?'DC Photo':!shots.it?'Item Photo':'';
+  if(miss)return showToast(miss+' is required','error');
+  if(!hospitals().some(x=>norm(x)===norm(h)))return showToast('Choose the Hospital from the list','error');
+  if(!doctors().some(x=>norm(x)===norm(d)))return showToast('Choose the Doctor from the list','error');
+  if(!loaded)return showToast('Still loading — please wait a moment','error');
+  saving=true;$('b-save').disabled=true;
+  try{await Feed.refreshFromServer().catch(()=>{});                       // fresh copy before the duplicate check
+    if(findActive(dc))throw new Error('DC '+dc+' is already checked out — check it in first');
+    let t=Date.now(),id=tsId(t);const used=new Set(recs.map(r=>r.id));while(used.has(id))id=tsId(++t);
+    const rec={id,dc,hospital:h,doctor:d,receivedBy:rb,expectedReturn:exp,notes:note,dcPhoto:shots.dc,itemPhoto:shots.it,attachments:atts};
+    showToast('Saving & uploading photos…');
+    await post('addCheckOut',{record:rec});
+    const loc=mapRow([id,dc,h,d,rb,exp,note,'Checked Out',new Date().toISOString(),'',shots.dc,shots.it,atts.map(a=>({n:a.name,m:a.mime,u:a.data})),'','','',new Date().toISOString(),'']);
+    recs.unshift(loc);render();clearForm();showToast('Checked out — DC '+dc,'success');setTab('act');
+    Feed.refreshFromServer().catch(()=>{});                                  // replace optimistic row with the server copy (Updated On/By filled by backend)
+  }catch(e){showToast('Not saved: '+e.message,'error')}
+  saving=false;$('b-save').disabled=false}
+function clearForm(){['f-dc','f-h','f-d','f-rb','f-exp','f-note'].forEach(i=>$(i).value='');shots.dc=shots.it='';atts=[];drawShots();drawAtts()}
+$('b-save').onclick=checkOut;$('b-clr').onclick=clearForm;
+
+/* ═══ CHECK-IN — updates the original row (Returned By only) ═══ */
+let ciId=null;
+function openIn(id){const r=recs.find(x=>x.id===id);if(!r||r.status!=='Checked Out')return showToast('This DC is not checked out','error');
+  ciId=id;$('ci-dc').textContent='DC '+r.dc;$('ci-meta').textContent=r.hosp+' · '+r.doc+' · out '+fmtD(r.outOn);$('ci-by').value='';$('ov-in').classList.add('open');setTimeout(()=>$('ci-by').focus(),50)}
+$('ci-go').onclick=async()=>{
+  const by=$('ci-by').value.trim();if(!by)return showToast('Returned By is required','error');
+  const b=$('ci-go');if(b.disabled)return;b.disabled=true;
+  try{await Feed.refreshFromServer().catch(()=>{});
+    const r=recs.find(x=>x.id===ciId);if(!r||r.status!=='Checked Out')throw new Error('Already checked in');
+    await post('checkInItem',{id:ciId,returnedBy:by});
+    const now=new Date().toISOString();Object.assign(r,{status:'Checked In',retBy:by,inOn:now,updOn:now});      // same record, photos/attachments untouched
+    $('ov-in').classList.remove('open');render();showToast('Checked in — DC '+r.dc,'success');Feed.refreshFromServer().catch(()=>{});
+  }catch(e){showToast('Not saved: '+e.message,'error')}
+  b.disabled=false};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)$(c.dataset.close).classList.remove('open');
+  const i=e.target.closest('[data-in]');if(i)openIn(i.dataset.in);const v=e.target.closest('[data-view]');if(v)pvRec(v.dataset.view)});
+
+/* ═══ LISTINGS + PIVOT ═══ */
+const mm=(r,s)=>String(s||'').toLowerCase().split(/\s+/).filter(Boolean).every(w=>[r.dc,r.hosp,r.doc,r.recvBy,r.retBy,r.note].join(' ').toLowerCase().includes(w));
+const files=r=>{const n=media(r).length;return n?`<button class="btn sm" data-view="${esc(r.id)}"><i class="ti ti-photo"></i>${n}</button>`:'<span class="dim">—</span>'};
+function tbl(head,body,foot){return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="12" class="empty">${loaded?'Nothing here':'Loading…'}</td></tr>`}</tbody>${foot||''}</table></div>`}
+function bar(k,n){return `<div class="bar"><input data-q="${k}" value="${esc(q[k])}" placeholder="Search DC, hospital, doctor, person…"/><span class="sp"></span><span class="dim">${n} item(s)</span></div>`}
+function rActive(){const L=active().filter(r=>mm(r,q.act)).sort((a,b)=>b.outOn.localeCompare(a.outOn));
+  return bar('act',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Expected</th><th>Notes</th><th>Photos</th><th></th>',
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td>${fmt(r.outOn)}<div class="dim">${esc(r.outBy)}</div></td>
+   <td>${fmtD(r.exp)} ${isLate(r)?'<span class="badge b-late">Overdue</span>':''}</td><td>${esc(r.note)}</td><td>${files(r)}</td>
+   <td><button class="btn sm grn" data-in="${esc(r.id)}"><i class="ti ti-login"></i>Check-In</button></td></tr>`).join(''))}
+function rDone(){const L=done().filter(r=>mm(r,q.done)).sort((a,b)=>b.inOn.localeCompare(a.inOn));
+  return bar('done',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Returned By</th><th>In On</th><th>Photos</th><th>Updated</th>',
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)}</td><td>${esc(r.doc)}</td><td>${esc(r.recvBy)}</td><td>${fmt(r.outOn)}</td><td>${esc(r.retBy)}</td><td>${fmt(r.inOn)}</td><td>${files(r)}</td>
+   <td>${fmt(r.updOn)}<div class="dim">${esc(r.updBy)}</div></td></tr>`).join(''))}
+function rSum(){const m=new Map();recs.forEach(r=>{const k=r.hosp||'—',o=m.get(k)||{h:k,out:0,inn:0,act:0,late:0};o.out++;if(r.status==='Checked In')o.inn++;else{o.act++;if(isLate(r))o.late++}m.set(k,o)});
+  const L=[...m.values()].sort((a,b)=>b.act-a.act||a.h.localeCompare(b.h)),T=L.reduce((t,o)=>({out:t.out+o.out,inn:t.inn+o.inn,act:t.act+o.act,late:t.late+o.late}),{out:0,inn:0,act:0,late:0});
+  const k=(l,v,c)=>`<div class="kpi"><small>${l}</small><div style="color:var(--${c})">${v}</div></div>`;
+  return `<div class="kpis">${k('Total Check-Outs',T.out,'accent')}${k('Checked In',T.inn,'teal')}${k('Still Out',T.act,'amber')}${k('Overdue',T.late,'red')}</div>`+
+   tbl('<th>Hospital</th><th class="n">Check-Out</th><th class="n">Check-In</th><th class="n">Still Out</th><th class="n">Overdue</th>',
+   L.map(o=>`<tr><td>${esc(o.h)}</td><td class="n">${o.out}</td><td class="n">${o.inn}</td><td class="n">${o.act?`<span class="badge b-out">${o.act}</span>`:0}</td><td class="n">${o.late?`<span class="badge b-late">${o.late}</span>`:0}</td></tr>`).join(''),
+   L.length?`<tfoot><tr><td>Total</td><td class="n">${T.out}</td><td class="n">${T.inn}</td><td class="n">${T.act}</td><td class="n">${T.late}</td></tr></tfoot>`:'')}
+function setTab(t){tab=t;render()}
+function render(){
+  $('tabs').innerHTML=[['out','ti-logout','Check-Out',''],['act','ti-clock','Active Checked-Out',active().length],['done','ti-circle-check','Checked-In',done().length],['sum','ti-table','Summary','']]
+    .map(([k,i,l,n])=>`<button class="tab${tab===k?' on':''}" data-t="${k}"><i class="ti ${i}"></i>${l}${n!==''?` <b>${n}</b>`:''}</button>`).join('');
+  ['out','act','done','sum'].forEach(k=>$('p-'+k).style.display=tab===k?'':'none');
+  if(tab==='act')$('p-act').innerHTML=rActive();else if(tab==='done')$('p-done').innerHTML=rDone();else if(tab==='sum')$('p-sum').innerHTML=rSum();
+  const f=document.activeElement;if(f&&f.dataset&&f.dataset.q){f.setSelectionRange(f.value.length,f.value.length)}}
+$('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t)setTab(t.dataset.t)};
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.q;if(!k)return;q[k]=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('[data-q="'+k+'"]');if(n){n.focus();n.setSelectionRange(pos,pos)}});
+$('refresh').onclick=async()=>{try{await Feed.refreshFromServer();cache.requestRefresh&&cache.requestRefresh(true);showToast('Refreshed','success')}catch(e){showToast('Refresh failed: '+e.message,'error')}};
+
+drawShots();render();$('f-exp').min=today();
+Feed.read().catch(e=>showToast('Could not load records: '+e.message,'error'));
+setInterval(()=>{Feed.read().catch(()=>{})},15000);
+</script>
+</body>
+</html>
