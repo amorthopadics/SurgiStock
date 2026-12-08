@@ -245,6 +245,26 @@ td{border-top:0;border-bottom:1px solid var(--border)}tbody tr:hover{background:
 }
 @media(max-width:360px){.seg button{font-size:12px}.hd .dlc.ic>input{padding-left:30px}.dlc>.lead{left:8px;font-size:15px}}
 
+/* ═══ MOBILE TAB-NAV FIX — all 5 tabs always stay inside the bar (Summary no longer spills out) ═══ */
+.tab-nav{max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tab-nav::-webkit-scrollbar{display:none}
+@media(max-width:700px){
+  .view-bar .sp{display:none}
+  .view-bar .cache-ind{flex:none;margin-left:auto}
+  .view-bar .tabs-fixed{flex:1 1 0;min-width:0;width:auto;max-width:100%}
+  /* inactive tabs share leftover space equally; active tab takes what its label needs but may shrink */
+  .tab-btn{flex:1 1 0;min-width:30px;max-width:56px;padding:6px 0}
+  .tab-btn.active{flex:0 1 auto;min-width:0;max-width:none;padding:6px 10px}
+  .tab-btn.active span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tab-btn.active i{flex:none}
+}
+@media(max-width:380px){
+  .tab-btn.active span b{display:none}
+  .tab-btn.active{padding:6px 8px}
+  .tab-nav{gap:2px;padding:2px}
+}
+@media(max-width:340px){.tab-btn.active span{display:none}.tab-btn.active{flex:1 1 0;max-width:56px}}
+
 /* ═══ MOBILE CHECK-OUT FIX — form scrolls naturally; photo boxes never shrink or overlap Notes ═══ */
 @media(max-width:860px){
   #p-out{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -767,6 +787,7 @@ function render(){
   $('tabs').innerHTML=[['out','ti-logout','Check-Out',''],['in','ti-scan','Check-In',''],['act','ti-clock','Still Out',active().length],['done','ti-circle-check','Returned',done().length],['sum','ti-table','Summary','']]
     .map(([k,i,l,n])=>`<button class="tab-btn${tab===k?' active':''}" data-t="${k}" title="${l}"><i class="ti ${i}"></i><span>${l}${n!==''?` <b>${n}</b>`:''}</span></button>`).join('');
   ['out','in','act','done','sum'].forEach(k=>$('p-'+k).style.display=tab===k?'':'none');drawIn();dcHint();
+  {const a=$('tabs').querySelector('.active');if(a)requestAnimationFrame(()=>a.scrollIntoView({inline:'nearest',block:'nearest'}))}
   if(tab==='act')$('p-act').innerHTML=rActive();else if(tab==='done')$('p-done').innerHTML=rDone();else if(tab==='sum')$('p-sum').innerHTML=rSum();
   const f=document.activeElement;if(f&&f.dataset&&f.dataset.q){f.setSelectionRange(f.value.length,f.value.length)}}
 $('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t)setTab(t.dataset.t)};
