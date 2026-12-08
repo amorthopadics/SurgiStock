@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Check-In / Check-Out · Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
+<style>
+/* ═══ THEME — keep identical across every module ═══ */
+:root,[data-theme="dark"]{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#1c2333;
+  --surface:#21262d;--surface2:#2d333b;
+  --border:#30363d;--border2:#444c56;
+  --text:#e6edf3;--text2:#8b949e;--text3:#6e7681;
+  --accent:#58a6ff;--accent-dim:rgba(88,166,255,.12);--accent-glow:rgba(88,166,255,.28);
+  --teal:#39d353;--teal-dim:rgba(57,211,83,.12);
+  --amber:#e3b341;--amber-dim:rgba(227,179,65,.12);
+  --red:#f85149;--red-dim:rgba(248,81,73,.12);
+  --purple:#a371f7;--purple-dim:rgba(163,113,247,.12);
+  --orange:#f0883e;--orange-dim:rgba(240,136,62,.12);
+  --radius:8px;--radius-lg:12px;--radius-xl:16px;
+  --font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;
+  --shadow:0 1px 3px rgba(0,0,0,.4);--shadow-md:0 4px 16px rgba(0,0,0,.5);--shadow-lg:0 8px 32px rgba(0,0,0,.6);
+}
+[data-theme="light"]{
+  --bg:#f0f2f5;--bg2:#fff;--bg3:#e8ecf0;
+  --surface:#fff;--surface2:#e2e7ed;
+  --border:#c8d0d9;--border2:#9aa5b1;
+  --text:#0d1117;--text2:#3d454f;--text3:#5a6370;
+  --accent:#0550ae;--accent-dim:rgba(5,80,174,.12);--accent-glow:rgba(5,80,174,.22);
+  --teal:#116329;--teal-dim:rgba(17,99,41,.13);
+  --amber:#7d4e00;--amber-dim:rgba(125,78,0,.13);
+  --red:#a8111b;--red-dim:rgba(168,17,27,.11);
+  --purple:#6639c8;--purple-dim:rgba(102,57,200,.13);
+  --orange:#953800;--orange-dim:rgba(149,56,0,.13);
+  --shadow:0 1px 3px rgba(0,0,0,.10);--shadow-md:0 4px 16px rgba(0,0,0,.12);--shadow-lg:0 8px 32px rgba(0,0,0,.15);
+}
+[data-theme="purple"]{
+  --bg:#0f0b1e;--bg2:#17112e;--bg3:#1e1840;
+  --surface:#221a3a;--surface2:#2c2250;
+  --border:#3a2e5e;--border2:#5a4890;
+  --text:#e8e0ff;--text2:#a899d4;--text3:#7a6ca8;
+  --accent:#c084fc;--accent-dim:rgba(192,132,252,.14);--accent-glow:rgba(192,132,252,.3);
+  --teal:#4ade80;--teal-dim:rgba(74,222,128,.12);
+  --amber:#fbbf24;--amber-dim:rgba(251,191,36,.12);
+  --red:#f87171;--red-dim:rgba(248,113,113,.12);
+  --purple:#c084fc;--purple-dim:rgba(192,132,252,.14);
+  --orange:#fb923c;--orange-dim:rgba(251,146,60,.12);
+  --shadow:0 1px 3px rgba(0,0,0,.5);--shadow-md:0 4px 16px rgba(0,0,0,.6);--shadow-lg:0 8px 32px rgba(0,0,0,.7);
+}
+[data-theme="ocean"]{
+  --bg:#071520;--bg2:#0d2035;--bg3:#112840;
+  --surface:#143050;--surface2:#1a3d60;
+  --border:#1e4a72;--border2:#2e6a9e;
+  --text:#d6eeff;--text2:#7db8e8;--text3:#4a87b8;
+  --accent:#38bdf8;--accent-dim:rgba(56,189,248,.14);--accent-glow:rgba(56,189,248,.3);
+  --teal:#34d399;--teal-dim:rgba(52,211,153,.12);
+  --amber:#fbbf24;--amber-dim:rgba(251,191,36,.12);
+  --red:#f87171;--red-dim:rgba(248,113,113,.12);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,.12);
+  --orange:#fb923c;--orange-dim:rgba(251,146,60,.12);
+  --shadow:0 1px 3px rgba(0,0,0,.5);--shadow-md:0 4px 16px rgba(0,0,0,.55);--shadow-lg:0 8px 32px rgba(0,0,0,.65);
+}
+[data-theme="slate"]{
+  --bg:#0e1117;--bg2:#1a1f28;--bg3:#222836;
+  --surface:#28303e;--surface2:#313c4e;
+  --border:#3a4556;--border2:#556070;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+  --accent:#60a5fa;--accent-dim:rgba(96,165,250,.13);--accent-glow:rgba(96,165,250,.28);
+  --teal:#4ade80;--teal-dim:rgba(74,222,128,.12);
+  --amber:#fbbf24;--amber-dim:rgba(251,191,36,.12);
+  --red:#f87171;--red-dim:rgba(248,113,113,.12);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,.12);
+  --orange:#fb923c;--orange-dim:rgba(251,146,60,.12);
+  --shadow:0 1px 3px rgba(0,0,0,.45);--shadow-md:0 4px 16px rgba(0,0,0,.5);--shadow-lg:0 8px 32px rgba(0,0,0,.6);
+}
+
+:root{color-scheme:dark}[data-theme="light"]{color-scheme:light}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.5 var(--font);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--bg2);border-bottom:1px solid var(--border);flex:none;z-index:20}
+.top h1{font-size:16px;font-weight:700;flex:1;display:flex;gap:8px;align-items:center}
+.ib{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius);width:34px;height:34px;cursor:pointer;font-size:16px}
+.ib.warn{color:var(--amber)}.ib.ok{color:var(--teal)}
+.wrap{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:10px clamp(8px,2vw,24px) calc(10px + env(safe-area-inset-bottom,0px))}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;flex:none}
+.tab{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius);padding:8px 14px;font:600 12px var(--font);cursor:pointer;display:flex;gap:6px;align-items:center}
+.tab.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.tab b{background:var(--surface2);border-radius:10px;padding:0 7px;font-size:11px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+.field label i{color:var(--red);font-style:normal}
+input,textarea,select{width:100%;background:var(--bg);border:1.5px solid var(--border2);color:var(--text);border-radius:var(--radius);padding:7px 10px;font:500 13px var(--font);outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:48px;resize:vertical}
+.btn{background:var(--surface);border:1px solid var(--border2);color:var(--text);border-radius:var(--radius);padding:9px 14px;font:600 12px var(--font);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.grn{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.sm{padding:5px 9px;font-size:11px}.btn:disabled{opacity:.5;cursor:not-allowed}
+.shot{display:flex;flex-direction:column;gap:6px}
+.atts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.att{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:5px 9px;font-size:11px;display:flex;gap:6px;align-items:center;cursor:pointer;max-width:200px}
+.att span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.att .x{color:var(--red)}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.bar input{max-width:280px}.bar .sp{flex:1}
+.tw{overflow:auto;flex:0 1 auto;min-height:0;border:1px solid var(--border);border-radius:var(--radius-lg)}
+#p-act,#p-done,#p-sum{flex:1;min-height:0;display:flex;flex-direction:column}
+.bar,.kpis{flex:none}
+th{position:sticky;top:0;z-index:1}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--bg3);color:var(--text2);text-align:left;padding:9px 12px;font-size:11px;text-transform:uppercase;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+.nw{display:flex;align-items:center;gap:8px;white-space:nowrap}.ico{padding:4px 7px;font-size:14px}.ico i{pointer-events:none}
+.tw table{min-width:100%;width:max-content}
+@media(max-width:700px){.top .badge{display:none}.top{padding:8px 12px}.kpis{grid-template-columns:repeat(2,1fr)}.bar input{max-width:none;flex:1}.tab{flex:1;justify-content:center}}
+td.n,th.n{text-align:right;font-family:var(--mono)}tfoot td{font-weight:700;background:var(--bg3)}
+.mono{font-family:var(--mono);font-weight:600}.dim{color:var(--text3);font-size:11px}
+.badge{border-radius:10px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.b-out{background:var(--amber-dim);color:var(--amber)}.b-in{background:var(--teal-dim);color:var(--teal)}.b-late{background:var(--red-dim);color:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px}
+.kpi small{color:var(--text2);font-size:11px;text-transform:uppercase}.kpi div{font:700 22px var(--mono)}
+.empty{text-align:center;color:var(--text3);padding:34px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.ov.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);width:100%;max-width:440px;box-shadow:var(--shadow-lg);max-height:94vh;max-height:94dvh;overflow:auto}
+.modal.wide{max-width:760px}.mh{padding:13px 16px;border-bottom:1px solid var(--border);font-weight:700;display:flex;gap:8px;align-items:center}.mh .sp{flex:1}
+.mb{padding:16px;display:flex;flex-direction:column;gap:12px}.mf{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+video{width:100%;border-radius:var(--radius);background:#000;max-height:60vh}
+/* ═══ FULL-SCREEN PHOTO VIEWER — zoom / pan move the IMAGE only; bar and page never change ═══ */
+.pvfs{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;background:rgba(5,8,12,.97);color:#fff;overscroll-behavior:contain;touch-action:none;-webkit-user-select:none;user-select:none}
+.pvfs.open{display:flex}
+html:has(.pvfs.open),html:has(.pvfs.open) body{overflow:hidden}
+.pvbar{flex:none;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:#161b22;border-bottom:1px solid #444c56;z-index:2}
+.pvbar .sp{flex:1}.pvt{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pvg{display:flex;align-items:center;gap:4px}.pvg .pvn{min-width:40px;text-align:center;color:#c9d1d9;font:600 11px var(--mono)}
+.pvfs .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}.pvfs .btn:hover{background:rgba(255,255,255,.2)}
+.pvfs .pvx{background:#c62828;border-color:#e5484d;padding:9px 16px;font-size:13px}.pvfs .pvx:hover{background:#d93636}
+.pvst{flex:1;min-height:0;position:relative;overflow:hidden;cursor:zoom-in}.pvst.zoomed{cursor:grab}.pvst.drag{cursor:grabbing}
+.pvst img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform;pointer-events:none;-webkit-user-drag:none}
+.pvst iframe{width:100%;height:100%;border:0;background:#fff}
+.pvlink{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%)}
+.pvfs.noz .pvzm,.pvfs.one .pvnav{display:none}
+@media(max-width:600px){.pvt{display:none}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 16px;display:flex;gap:8px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:92vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}.toast.error{border-color:var(--red)}.toast.success{border-color:var(--teal)}
+.frm{max-width:1040px;width:100%;margin:0 auto;padding:12px clamp(12px,2vw,18px)}
+#p-out{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow:auto}
+#p-out .cols{flex:1 1 auto;min-height:0;align-items:stretch}
+#p-out .colR{display:flex;flex-direction:column;min-height:0}
+#p-out .photos{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#p-out .pbox{display:flex;flex-direction:column;min-height:0}
+#p-out .pbox .shot{flex:1;min-height:0}
+#p-out .ph{flex:1;height:auto;min-height:84px;max-height:240px}
+#p-out textarea{resize:none}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:8px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec.m{margin-top:12px}.ph{position:relative;height:96px;border:1.5px dashed var(--border2);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text3);font-size:11px;overflow:hidden;background:var(--bg2)}
+.ph i{font-size:22px}.ph.has{border:1.5px solid var(--teal);cursor:zoom-in}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.prow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ph.has .prow{position:absolute;left:0;right:0;bottom:0;padding:18px 5px 5px;background:linear-gradient(transparent,rgba(0,0,0,.7));justify-content:flex-end;flex-wrap:nowrap}
+.ph .prow .btn{cursor:pointer}
+@media(max-width:860px){.cols{grid-template-columns:1fr;gap:6px}.acts .pri{max-width:none}}
+@media(max-width:420px){.grid2{grid-template-columns:1fr}}
+.sec{display:flex;align-items:center;gap:8px;font:700 12px var(--font);color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.sec:first-child{margin-top:0}.sec i{color:var(--accent);font-size:16px}.sec .opt,.field label .opt{font-weight:500;color:var(--text3);text-transform:none;letter-spacing:0;font-size:11px}.sec #due{margin-left:auto;color:var(--teal);font-weight:600}
+.seg{display:flex;width:100%;max-width:420px;border:1.5px solid var(--border2);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg button{flex:1;background:none;border:0;border-right:1px solid var(--border2);color:var(--text2);padding:8px 0;font:700 14px var(--mono);cursor:pointer;transition:.15s}
+.seg button:last-child{border-right:0}.seg button:hover{background:var(--accent-dim);color:var(--accent)}.seg button.on{background:var(--accent);color:#fff}
+.pbox{border:1px solid var(--border);border-radius:var(--radius);padding:7px 9px;background:var(--bg)}.pbox label{margin-bottom:5px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts .btn{padding:9px 18px;font-size:13px}.acts .pri{flex:1;justify-content:center}
+.seg button[data-h="m"]{flex:1.5;font:700 12px var(--font);display:flex;align-items:center;justify-content:center;gap:5px}
+#manw{display:none;margin-top:8px;max-width:420px}#manw.on{display:block}
+input,textarea{transition:border-color .15s,box-shadow .15s}input:focus,textarea:focus{box-shadow:0 0 0 3px var(--accent-dim)}
+.hint{font-size:10px;color:var(--text3);text-transform:none;letter-spacing:0;font-weight:500}
+.dlc{position:relative;display:block;width:100%}.dlc>input{padding-right:32px}
+.dlc-arrow{position:absolute;right:0;top:0;bottom:0;width:30px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--text2);cursor:pointer}
+.dlc-arrow svg{width:14px;height:14px;pointer-events:none}.dlc.open .dlc-arrow{color:var(--accent)}
+.dlc.ic>input{padding-left:36px}.dlc>.lead{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:17px;pointer-events:none;transition:color .15s}.dlc.open>.lead,.dlc:focus-within>.lead{color:var(--accent)}
+.dlc-panel{position:fixed;display:none;z-index:100000;background:var(--surface2);color:var(--text);border:1.5px solid var(--border2);border-radius:8px;box-shadow:var(--shadow-lg);max-height:260px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.dlc-panel.open{display:block}.dlc-panel .o{padding:8px 12px;cursor:pointer;font-weight:600}.dlc-panel .o:hover,.dlc-panel .o.act{background:var(--accent-dim)}.dlc-panel .none{padding:8px 12px;color:var(--text3)}
+@media(max-height:720px){.top{padding:6px 12px}.tabs{margin-bottom:6px}.tab{padding:5px 10px}.wrap{padding-top:6px}.frm{padding:8px 12px}.sec{margin-bottom:5px;padding-bottom:3px}.sec.m{margin-top:8px}input,textarea,select{padding:5px 9px}.seg button{padding:5px 0}.stack,.grid2,#p-out .photos{gap:6px}.acts{margin-top:6px}.acts .btn{padding:7px 16px}textarea{min-height:36px}.field label{margin-bottom:2px}#p-out .ph{min-height:56px}#p-out .ph i{display:none}.pbox{padding:5px 7px}.cols{gap:10px}}
+@media(max-height:520px){#p-out .ph{min-height:44px}.sec i{display:none}}
+
+/* ═══ MATCHED TO RECEIPTS ═══ */
+html,body{font-size:14px}
+.view-bar{position:relative;gap:8px;padding:8px 14px;flex-wrap:wrap}.view-bar .sp{flex:1}
+.vb-brand{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex-shrink:0;border-radius:var(--radius-lg);background:var(--accent-dim);color:var(--accent);border:1px solid var(--border);font-size:16px}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:var(--radius-lg);background:var(--bg3);border-color:var(--border);color:var(--text2);font-size:15px;transition:all .15s}
+.ib:hover{border-color:var(--accent);color:var(--accent)}
+.cache-ind,.cache-ind:hover{background:none;border:0}.cache-ind.ok{color:var(--teal)}.cache-ind.warn{color:var(--amber)}.cache-ind.err{color:var(--red)}.cache-ind.busy i{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.tab-nav{display:flex;gap:3px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:3px}
+.tabs-fixed{width:410px;flex-shrink:0}
+.tab-btn{display:flex;align-items:center;justify-content:center;flex:0 0 34px;min-width:0;padding:6px 0;overflow:hidden;border:0;border-radius:var(--radius);background:transparent;color:var(--text2);font:600 12px var(--font);cursor:pointer;transition:flex-grow .28s ease,background .18s,color .18s,box-shadow .18s}
+.tab-btn i{font-size:14px}.tab-btn:not(.active):hover{background:var(--surface2);color:var(--text)}
+.tab-btn.active{flex-grow:1;background:var(--accent);color:#fff;box-shadow:0 0 10px var(--accent-glow)}
+.tab-btn span{max-width:0;margin-left:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .28s ease,margin-left .28s ease,opacity .2s}
+.tab-btn.active span{max-width:170px;margin-left:6px;opacity:1}.tab-btn b{background:rgba(255,255,255,.25);border-radius:10px;padding:0 6px;font-size:11px}
+@media(max-width:700px){.vb-brand{display:none}.tabs-fixed{width:auto}.tab-btn{flex-basis:38px}.tab-btn.active{flex:0 0 auto;padding:6px 12px}}
+.card{background:var(--surface);border-radius:var(--radius-xl);box-shadow:var(--shadow)}
+.modal{background:var(--surface);border-radius:var(--radius-xl)}.mh{font-size:13.5px}.mh>i{color:var(--accent);font-size:17px}
+.field label,.pbox label{font-size:10.5px;font-weight:700;color:var(--text3);letter-spacing:.07em}.field label i{color:var(--red)}
+input,select,textarea{background:var(--bg3);font-size:13px}
+input:not([type=checkbox]),select{height:40px}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+@media(max-height:720px){input:not([type=checkbox]),select{height:34px}}
+.btn{border:1.5px solid var(--border2);background:transparent;color:var(--text2);font-size:12.5px;transition:all .18s}.btn:hover{background:var(--surface2);color:var(--text)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 10px var(--accent-glow)}.btn.pri:hover{filter:brightness(1.1);background:var(--accent);color:#fff}
+.btn.grn{background:var(--teal-dim);border-color:var(--teal);color:var(--teal)}.btn.grn:hover{filter:brightness(1.2);background:var(--teal-dim);color:var(--teal)}
+.btn.sm{padding:5px 10px;font-size:11.5px}.btn.ico{padding:4px 7px}
+.badge{border:1px solid transparent;font-size:10px}
+.b-out{background:var(--orange-dim);color:var(--orange);border-color:rgba(240,136,62,.3)}.b-in{background:var(--teal-dim);color:var(--teal);border-color:rgba(57,211,83,.3)}.b-late{background:var(--red-dim);color:var(--red);border-color:rgba(248,81,73,.3)}
+.tab{display:none}
+.tw{background:var(--surface);border-radius:var(--radius-xl);box-shadow:var(--shadow)}
+th{background:var(--bg3);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.06em;border-bottom:2px solid var(--border)}
+td{border-top:0;border-bottom:1px solid var(--border)}tbody tr:hover{background:var(--surface2)}
+.kpi{background:var(--surface);border-left:3px solid var(--accent);box-shadow:var(--shadow)}.kpi small{font-size:9.5px;font-weight:700;letter-spacing:.07em;color:var(--text3)}
+.sec{font-size:11px;color:var(--text3)}.pbox,.ph{background:var(--bg2)}
+.dlc-panel{background:var(--surface2)}.dlc-panel .o{font-size:13px;font-weight:500}.dlc-arrow{color:var(--text3)}
+.toast{left:auto;right:22px;bottom:22px;transform:translateY(10px);font-size:12.5px}.toast.show{transform:none}
+.toast.success{background:var(--teal-dim);color:var(--teal);border-color:rgba(57,211,83,.25)}.toast.error{background:var(--red-dim);color:var(--red);border-color:rgba(248,81,73,.25)}
+
+/* ═══ RESPONSIVE — phone · tablet · laptop · wide ═══ */
+.wrap{max-width:1600px;margin:0 auto}
+.hd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px}.hd .field{min-width:0}.hd .dlc>input{text-overflow:ellipsis}
+@media(min-width:1400px){.frm{max-width:1240px}.cols{gap:28px}#p-out .ph{max-height:300px}}
+@media(max-width:860px){.frm{padding:10px}#p-out .ph{height:clamp(110px,24vh,220px);max-height:none}.acts{position:sticky;bottom:0;background:var(--surface);padding-top:8px}}
+@media(max-width:700px){
+  .wrap{padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+  .view-bar{padding:6px 8px;gap:6px;flex-wrap:nowrap}.tabs-fixed{flex:1 1 auto;min-width:0;max-width:100%}.tab-btn.active span{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+  /* every button except Close becomes an icon, kept on one row */
+  .btn:not(.pvx):not([data-view]):not(.keep){font-size:0;gap:0;padding:8px 12px}.btn:not(.pvx):not([data-view]):not(.keep) i{font-size:17px}
+  .btn.sm:not(.pvx):not([data-view]):not(.keep){padding:6px 9px}
+  .acts{flex-wrap:nowrap}.acts .btn{padding:10px 16px}.acts .pri{flex:1}
+  .mf{flex-wrap:nowrap;justify-content:stretch}.mf .btn{flex:1;justify-content:center}
+  .prow,.ph.has .prow{flex-wrap:nowrap}
+  .ov{padding:8px;align-items:flex-end}.modal,.modal.wide{max-width:100%;border-radius:var(--radius-xl)}
+  .modal .grid{grid-template-columns:1fr 1fr!important}
+  .bar{flex-wrap:nowrap}.bar .dim{white-space:nowrap}.kpis{grid-template-columns:repeat(2,1fr)}
+  th,td{padding:8px 9px}
+  .pvzm #pv-zo,.pvzm #pv-zi{display:none}.pvbar{gap:6px}
+}
+@media(max-width:360px){.seg button{font-size:12px}.hd .dlc.ic>input{padding-left:30px}.dlc>.lead{left:8px;font-size:15px}}
+
+/* ═══ MOBILE CHECK-OUT FIX — form scrolls naturally; photo boxes never shrink or overlap Notes ═══ */
+@media(max-width:860px){
+  #p-out{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #p-out .cols{flex:none;min-height:auto}
+  #p-out .colL,#p-out .colR{min-height:auto}
+  #p-out .photos{flex:none;min-height:auto;align-items:stretch}
+  #p-out .pbox{flex:none;min-height:auto;min-width:0}
+  #p-out .pbox .shot{flex:none;min-height:auto}
+  #p-out .ph{flex:none;height:132px;min-height:132px;max-height:none;padding:6px}
+  #p-out .ph i{display:inline-block}
+  #p-out .ph .prow{flex-wrap:wrap;gap:5px}
+  #p-out .ph.has .prow{flex-wrap:nowrap}
+  #p-out textarea{min-height:64px;display:block}
+  #p-out .acts{position:sticky;bottom:-12px;margin-top:12px;padding:10px 0 4px;background:var(--bg2);z-index:5}
+}
+
+/* ═══ SCAN · CHECK-IN FLOW ═══ */
+.btn.keep i{font-size:17px}
+.dcin{display:flex;gap:8px;align-items:stretch}
+.dcin input{flex:1;min-width:0;font-family:var(--mono);font-weight:600;letter-spacing:.02em}
+.sbtn{flex:none;height:40px;padding:0 14px}
+@media(max-height:720px){.sbtn{height:34px}}
+.dchint{display:none;margin-top:6px;font-size:11.5px;font-weight:600;align-items:center;gap:6px;flex-wrap:wrap}
+.dchint.on{display:flex}.dchint i{font-size:15px}
+.dchint.ok{color:var(--teal)}.dchint.warn{color:var(--amber)}.dchint.info{color:var(--accent)}
+.lnk{background:none;border:0;color:var(--accent);font:700 11.5px var(--font);cursor:pointer;text-decoration:underline;padding:0 0 0 4px}
+.steps{display:flex;gap:8px;margin-bottom:14px}
+.step{flex:1;display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg3);color:var(--text3);font:700 11.5px var(--font);min-width:0;transition:all .2s}
+.step b{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2);font:700 11px var(--mono)}
+.step b i{font-size:13px}
+.step span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}.step.on b{background:var(--accent);color:#fff}
+.step.done{border-color:rgba(57,211,83,.35);color:var(--teal);background:var(--teal-dim)}.step.done b{background:var(--teal);color:#fff}
+@media(max-width:600px){.step span{display:none}.step{justify-content:center;padding:8px}.step.on span{display:inline}.step.on{flex:2.4}}
+.inempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:18px 6px 10px;max-width:540px;margin:0 auto}
+.ring{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent-dim);border:1.5px solid var(--accent);color:var(--accent);font-size:42px;box-shadow:0 0 0 9px var(--accent-dim)}
+.inempty h2{font-size:18px;font-weight:700;margin-top:6px}
+.inempty p{color:var(--text2);font-size:12.5px;line-height:1.65;max-width:430px}
+.btn.big{padding:13px 28px;font-size:14px;border-radius:12px}.btn.big i{font-size:21px}
+.or{display:flex;align-items:center;gap:10px;width:100%;color:var(--text3);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-top:4px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--border)}
+.inempty .dcin{width:100%}
+.inmsg{display:none;width:100%;padding:10px 12px;border-radius:var(--radius-lg);font-size:12.5px;font-weight:600;align-items:center;gap:9px;text-align:left}
+.inmsg.on{display:flex}.inmsg i{font-size:19px;flex:none}
+.inmsg.ok{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(57,211,83,.3)}
+.inmsg.err{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+.pend{font-size:12px;color:var(--text3);display:flex;align-items:center;gap:6px}.pend b{color:var(--amber);font-family:var(--mono)}
+.dchead{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:var(--radius-lg);background:var(--bg3);margin-bottom:8px;flex-wrap:wrap}
+.dchead.late{border-left-color:var(--red)}
+.dchead>i{font-size:26px;color:var(--accent)}
+.dchead small,.kvi small{display:block;font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--text3);text-transform:uppercase}
+.dchead .num{font:700 16px var(--mono);word-break:break-all}
+.dchead .bg{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kvi{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg3);min-width:0}
+.kvi>i{font-size:18px;color:var(--accent);margin-top:1px;flex:none}.kvi>div{min-width:0}
+.kvi .v{display:block;font-weight:600;word-break:break-word;font-size:12.5px}.kvi.w{grid-column:1/-1}
+@media(max-width:420px){.kv{grid-template-columns:1fr}}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.thumb{position:relative;aspect-ratio:16/10;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;cursor:zoom-in;padding:0;background:var(--bg)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font:700 10.5px var(--font);color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.78));text-align:left}
+.chip{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font:600 11px var(--font);cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.sec .rs{margin-left:auto}
+#p-in{flex:0 1 auto;min-height:0;overflow:auto}
+#p-in .photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#p-in .ph{height:124px}
+#p-in textarea{resize:none}
+@media(max-width:860px){#p-in{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #p-in .acts{position:sticky;bottom:-12px;margin-top:12px;padding:10px 0 4px;background:var(--surface);z-index:5}
+  #p-in .acts .grn{flex:1;justify-content:center}#p-in .ph{height:116px}}
+/* camera scanner */
+.scan{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;background:#05080c;color:#fff;touch-action:none}
+.scan.open{display:flex}
+html:has(.scan.open),html:has(.scan.open) body{overflow:hidden}
+.scbar{flex:none;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:#161b22;border-bottom:1px solid #444c56}
+.scbar .t{font-weight:700;font-size:13.5px;display:flex;gap:8px;align-items:center;flex:1;min-width:0}.scbar .t i{color:#58a6ff;font-size:19px}
+.scst{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+.scst video{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0;object-fit:cover}
+.scfr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,560px);height:min(30vh,190px);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);pointer-events:none}
+.scfr .c{position:absolute;width:28px;height:28px;border:4px solid #39d353}
+.scfr .tl{top:-2px;left:-2px;border-right:0;border-bottom:0;border-top-left-radius:14px}
+.scfr .tr{top:-2px;right:-2px;border-left:0;border-bottom:0;border-top-right-radius:14px}
+.scfr .bl{bottom:-2px;left:-2px;border-right:0;border-top:0;border-bottom-left-radius:14px}
+.scfr .br{bottom:-2px;right:-2px;border-left:0;border-top:0;border-bottom-right-radius:14px}
+.scfr .ln{position:absolute;left:10px;right:10px;top:12%;height:2px;background:linear-gradient(90deg,transparent,#39d353,transparent);box-shadow:0 0 12px #39d353;animation:scanln 1.8s ease-in-out infinite alternate}
+@keyframes scanln{to{top:88%}}
+.scfoot{flex:none;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#161b22;border-top:1px solid #444c56;display:flex;flex-direction:column;gap:10px;align-items:center}
+.schint{display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:600;color:#c9d1d9;text-align:center;min-height:20px}
+.schint.err{color:#f85149}.schint.warn{color:#e3b341}.schint.ok{color:#39d353}.schint i{font-size:17px;flex:none}
+.scacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.scan .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}.scan .btn:hover{background:rgba(255,255,255,.2);color:#fff}
+.scan .btn.on{background:#e3b341;border-color:#e3b341;color:#000}
+.scan .btn.x{background:#c62828;border-color:#e5484d}
+</style>
+<!-- same shared cache layer as Bills (Master-sheet cache → Hospital / Doctor lists) -->
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheWatcher.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/api.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheSync.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/cacheRead.js?v=1"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/auth.js"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/accessGuard.js"></script>
+<script src="https://amorthopadics.github.io/SurgiStock/shared/dataLayer.js"></script>
+</head>
+<body>
+<div class="top view-bar">
+  <div class="vb-brand" title="Check-In / Check-Out"><i class="ti ti-arrows-exchange"></i></div>
+  <div class="tab-nav tabs-fixed" id="tabs"></div>
+  <span class="badge b-out proto">PROTOTYPE · saved in this browser only</span>
+  <span class="sp"></span>
+  <button class="ib cache-ind warn" id="cache-ind" type="button" title="Loading…"><i class="ti ti-database"></i></button>
+</div>
+<div class="wrap">
+
+  <!-- CHECK-OUT FORM -->
+  <div id="p-out" class="card frm">
+    <div class="cols">
+      <div class="colL">
+        <div class="sec"><i class="ti ti-file-invoice"></i>DC details</div>
+        <div class="stack">
+          <div class="grid2">
+            <div class="field" style="grid-column:1/-1"><label>DC Number <i>*</i> <span class="hint">type it or scan the barcode</span></label>
+              <div class="dcin"><input id="f-dc" placeholder="DC number" autocomplete="off"/><button type="button" class="btn pri sbtn" id="f-scan" title="Scan the DC barcode with the camera"><i class="ti ti-scan"></i><span class="lbl">Scan</span></button></div>
+              <div class="dchint" id="f-dchint"></div></div>
+            <div class="field" style="grid-column:1/-1"><label>Received By <i>*</i></label><input id="f-rb" placeholder="Person receiving" autocomplete="off"/></div>
+          </div>
+          <div class="grid2 hd"><div class="field"><label>Hospital <span class="opt">or doctor</span></label><div class="dlc ic"><i class="ti ti-building-hospital lead"></i><input id="f-h" placeholder="Hospital" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div><div class="field"><label>Doctor <span class="opt">or hospital</span></label><div class="dlc ic"><i class="ti ti-stethoscope lead"></i><input id="f-d" placeholder="Doctor" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div></div>
+        </div>
+        <div class="sec m"><i class="ti ti-clock-hour-4"></i>Expected return <i style="color:var(--red);font-style:normal">*</i><span id="due"></span></div>
+        <div class="seg" id="seg"><button type="button" data-h="3">3h</button><button type="button" data-h="6">6h</button><button type="button" data-h="12">12h</button><button type="button" data-h="24">24h</button><button type="button" data-h="m"><i class="ti ti-calendar-time"></i>Manual</button></div>
+        <div id="manw"><input type="datetime-local" id="f-exp" aria-label="Expected return date and time"/></div>
+      </div>
+      <div class="colR">
+        <div class="sec"><i class="ti ti-camera"></i>Photos</div>
+        <div class="photos">
+          <div class="field pbox"><label>DC Photo <i>*</i></label><div class="shot" id="s-dc" data-k="dc"></div></div>
+          <div class="field pbox"><label>Item Photo <i>*</i></label><div class="shot" id="s-it" data-k="it"></div></div>
+        </div>
+        <div class="sec m"><i class="ti ti-notes"></i>Notes <span class="opt">optional</span></div>
+        <textarea id="f-note" rows="2" placeholder="Anything worth remembering about this DC…"></textarea>
+        <div class="acts"><button class="btn pri" id="b-save" title="Check Out"><i class="ti ti-logout"></i>Check Out</button><button class="btn" id="b-clr" title="Clear"><i class="ti ti-eraser"></i>Clear</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECK-IN: scan the DC barcode → DC loads with its details → returned by + photos → confirm -->
+  <div id="p-in" class="card frm" style="display:none">
+    <div class="steps" id="in-steps"></div>
+    <div id="in-empty" class="inempty">
+      <div class="ring"><i class="ti ti-barcode"></i></div>
+      <h2>Scan the DC to check it in</h2>
+      <p>Point the camera at the barcode printed on the Delivery Challan. The DC, hospital, doctor and receiver load automatically — no searching.</p>
+      <div class="inmsg" id="in-msg"></div>
+      <button type="button" class="btn pri big keep" id="in-scan"><i class="ti ti-scan"></i>Scan with camera</button>
+      <div class="or"><span>or enter the DC number</span></div>
+      <div class="dcin"><input id="in-dc" placeholder="Type, paste or use a handheld scanner" autocomplete="off"/><button type="button" class="btn keep sbtn" id="in-find"><i class="ti ti-search"></i><span class="lbl">Find</span></button></div>
+      <div class="pend" id="in-pend"></div>
+    </div>
+    <div id="in-main" style="display:none">
+      <div class="cols">
+        <div class="colL">
+          <div class="sec"><i class="ti ti-file-invoice"></i>DC details <span class="opt">from check-out</span><button type="button" class="btn sm keep rs" id="in-rescan" title="Scan a different DC"><i class="ti ti-scan"></i>Rescan</button></div>
+          <div id="in-card"></div>
+        </div>
+        <div class="colR">
+          <div class="sec"><i class="ti ti-login"></i>Return details</div>
+          <div class="field"><label>Returned By <i>*</i></label><input id="in-by" placeholder="Person returning the item" autocomplete="off"/>
+            <button type="button" class="chip" id="in-same"><i class="ti ti-user-check"></i>Same as receiver</button></div>
+          <div class="sec m"><i class="ti ti-camera"></i>Photos</div>
+          <div class="photos">
+            <div class="field pbox"><label>DC Photo <i>*</i></label><div class="shot" id="s-rdc" data-k="rdc"></div></div>
+            <div class="field pbox"><label>Item Photo <i>*</i></label><div class="shot" id="s-rit" data-k="rit"></div></div>
+          </div>
+          <div class="sec m"><i class="ti ti-notes"></i>Notes <span class="opt">optional</span></div>
+          <textarea id="in-note" rows="2" placeholder="Condition on return, remarks…"></textarea>
+          <div class="acts"><button class="btn grn keep" id="in-go" title="Confirm Check-In"><i class="ti ti-circle-check"></i>Confirm Check-In</button><button class="btn keep" id="in-cancel" title="Cancel"><i class="ti ti-x"></i>Cancel</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="p-act" style="display:none"></div>
+  <div id="p-done" style="display:none"></div>
+  <div id="p-sum" style="display:none"></div>
+</div>
+
+<!-- Barcode scanner (camera) -->
+<div class="scan" id="ov-scan" role="dialog" aria-modal="true" aria-label="Scan barcode">
+  <div class="scbar"><div class="t"><i class="ti ti-barcode"></i><span id="sc-t">Scan DC barcode</span></div><button type="button" class="btn keep x" id="sc-x" aria-label="Close scanner"><i class="ti ti-x"></i>Close</button></div>
+  <div class="scst"><video id="sc-v" playsinline muted autoplay></video><div class="scfr"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span class="ln"></span></div></div>
+  <div class="scfoot"><div class="schint" id="sc-hint"></div>
+    <div class="scacts"><button type="button" class="btn keep" id="sc-torch" style="display:none"><i class="ti ti-flashlight"></i>Light</button><button type="button" class="btn keep" id="sc-photo"><i class="ti ti-camera"></i>Take a photo instead</button></div></div>
+</div>
+<!-- Full-screen photo viewer -->
+<div class="pvfs" id="ov-pv" role="dialog" aria-modal="true" aria-label="Photo preview">
+  <div class="pvbar"><i class="ti ti-eye"></i><span class="pvt" id="pv-t"></span><span class="sp"></span>
+    <div class="pvg pvnav"><button type="button" class="btn sm ico" id="pv-p" title="Previous" aria-label="Previous"><i class="ti ti-chevron-left"></i></button><span class="pvn" id="pv-n"></span><button type="button" class="btn sm ico" id="pv-n2" title="Next" aria-label="Next"><i class="ti ti-chevron-right"></i></button></div>
+    <div class="pvg pvzm"><button type="button" class="btn sm ico" id="pv-zo" title="Zoom out" aria-label="Zoom out"><i class="ti ti-zoom-out"></i></button><span class="pvn" id="pv-z">100%</span><button type="button" class="btn sm ico" id="pv-zi" title="Zoom in" aria-label="Zoom in"><i class="ti ti-zoom-in"></i></button><button type="button" class="btn sm ico" id="pv-zf" title="Fit to screen" aria-label="Fit to screen"><i class="ti ti-arrows-minimize"></i></button></div>
+    <button type="button" class="btn pvx" id="pv-x" aria-label="Close preview"><i class="ti ti-x"></i>Close</button></div>
+  <div class="pvst" id="pv-st"></div>
+</div>
+<div class="toast" id="toast"><i id="toast-icon" class="ti ti-info-circle"></i><span id="toast-msg"></span></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s==null?'':s).trim().replace(/\s+/g,' ').toLowerCase();
+const p2=n=>String(n).padStart(2,'0');
+const tsId=t=>{const d=new Date(t);return''+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())+String(d.getMilliseconds()).padStart(3,'0')};
+const today=()=>new Date().toISOString().slice(0,10);
+const fmt=s=>{if(!s)return'—';const d=new Date(s);return isNaN(d)?esc(s):d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const fmtD=s=>{if(!s)return'—';const d=new Date(s);return isNaN(d)?esc(s):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
+function showToast(msg,type){const t=$('toast');t.className='toast show'+(type?' '+type:'');$('toast-icon').className='ti '+(type==='error'?'ti-alert-circle':type==='success'?'ti-circle-check':'ti-info-circle');$('toast-msg').textContent=msg;clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.classList.remove('show'),type==='error'?8000:2600)}
+
+/* ═══ HOSPITAL / DOCTOR — from the Master cache (Specs = Hospital or Doctor) ═══ */
+/* Hospital / Doctor lists — straight from the Master cache (Specs Settings rows: ID | Specs | Item | Description | Status).
+   Specs = "Hospital" or "Doctor" · Item = the name · inactive rows are skipped · Description is not used */
+const DR=/^doctors?$/i,HP=/^hospitals?$/i,OFF=/^(inactive|in-active|no|0|false|disabled)$/i;
+let hospList=[],docList=[],masterLoaded=false;
+function applyRows(rows){const H=new Map(),D=new Map();
+  (rows||[]).forEach(r=>{if(!Array.isArray(r)||String(r[0]).trim().toLowerCase()==='id')return;
+    const kind=String(r[1]??'').trim(),name=String(r[2]??'').trim().replace(/\s+/g,' ');
+    if(!kind||!name||OFF.test(String(r[4]??'').trim()))return;
+    const m=HP.test(kind)?H:DR.test(kind)?D:null;if(m&&!m.has(norm(name)))m.set(norm(name),name)});
+  const s=m=>[...m.values()].sort((a,b)=>a.localeCompare(b));hospList=s(H);docList=s(D);masterLoaded=true}
+const doctors=()=>docList,hospitals=()=>hospList;
+/* dropdown fields — Bills' dlc pattern: typeable input + ▾ arrow + filtered list, value must be a list item */
+const ARW='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg>';
+const mtch=(q,h)=>String(q||'').toLowerCase().split(/\s+/).filter(Boolean).every(w=>String(h).toLowerCase().includes(w));
+let DP=null,DI=null;
+function dpanel(){if(!DP){DP=document.createElement('div');DP.className='dlc-panel';DP.onmousedown=e=>{e.preventDefault();const o=e.target.closest('.o');if(o&&DI){DI.value=o.dataset.v;dclose()}};document.body.appendChild(DP)}return DP}
+const dsrc=i=>i.id==='f-h'?hospitals():doctors();
+function dclose(){if(DP)DP.classList.remove('open');if(DI)DI.parentNode.classList.remove('open')}
+let DH='';
+function dpos(){if(!DP||!DI||!DP.classList.contains('open'))return;
+  const p=DP,r=DI.parentNode.getBoundingClientRect(),vv=window.visualViewport,vb=vv?vv.offsetTop+vv.height:innerHeight,w=Math.max(r.width,200),below=vb-r.bottom;
+  p.style.width=w+'px';p.style.left=Math.max(0,Math.min(r.left,innerWidth-w-6))+'px';
+  if(below<180&&r.top>below){p.style.top='auto';p.style.bottom=(innerHeight-r.top+4)+'px';p.style.maxHeight=Math.min(260,r.top-10)+'px'}else{p.style.bottom='auto';p.style.top=(r.bottom+4)+'px';p.style.maxHeight=Math.max(120,Math.min(260,below-10))+'px'}}
+function dshow(inp,q){DI=inp;const p=dpanel(),L=dsrc(inp).filter(n=>mtch(q,n)).slice(0,300),was=p.classList.contains('open');
+  const html=L.length?L.map(n=>`<div class="o" data-v="${esc(n)}">${esc(n)}</div>`).join(''):'<div class="none">'+(masterLoaded?'No match':'List is loading…')+'</div>';
+  if(html!==DH||!was){p.innerHTML=html;DH=html;if(!was)p.scrollTop=0}   // same list → keep scroll position
+  p.classList.add('open');inp.parentNode.classList.add('open');dpos()}
+function fillOpt(){if(DP&&DP.classList.contains('open')&&DI)dshow(DI,'')}
+function initDd(id){const inp=$(id),arw=inp.parentNode.querySelector('.dlc-arrow');arw.innerHTML=ARW;
+  const isOpen=()=>!!(DP&&DP.classList.contains('open')&&DI===inp);
+  inp.onfocus=()=>{inp.select();dshow(inp,'')};
+  inp.onclick=()=>{if(!isOpen())dshow(inp,'')};                  // tap in the text box always drops the list (even if the field already has focus)
+  inp.oninput=()=>dshow(inp,inp.value);
+  inp.onblur=()=>setTimeout(()=>{if(DI===inp)dclose();            // close only if THIS field still owns the list (the other field may have just opened it)
+    const L=dsrc(inp),m=L.find(n=>norm(n)===norm(inp.value));inp.value=m||''},150);   // only list values are kept
+  arw.onmousedown=e=>{e.preventDefault();if(isOpen()){dclose();return}inp.focus();dshow(inp,'')}}
+['f-h','f-d'].forEach(initDd);window.addEventListener('scroll',e=>{if(DP&&e.target instanceof Node&&DP.contains(e.target))return;dpos()},true);window.addEventListener('resize',dpos);if(window.visualViewport){visualViewport.addEventListener('resize',dpos);visualViewport.addEventListener('scroll',dpos)}
+const cache=AP2Cache.create({indicator:'cache-ind',toast:(m,t)=>showToast(m,t),
+  title:()=>'Up to date · '+hospitals().length+' hospitals · '+doctors().length+' doctors',
+  onRows:rows=>{applyRows(rows);fillOpt();return hospList.length+docList.length}});
+
+/* ═══ DATA — single sheet "CheckInOut", one row per DC for its whole life (inOut single-sheet logic).
+   row = [ID,DC No,Hospital,Doctor,Received By,Expected Return,Notes,Status,Checked Out On,Checked Out By,DC Photo,Item Photo,Attachments(JSON),Returned By,Checked In On,Checked In By,Updated On,Updated By] */
+let recs=[],tab='out',q={act:'',done:''},loaded=false;
+const J=s=>{try{return JSON.parse(s)||[]}catch(e){return[]}};
+const mapRow=a=>({id:String(a[0]),dc:String(a[1]||''),hosp:String(a[2]||''),doc:String(a[3]||''),recvBy:String(a[4]||''),exp:String(a[5]||''),note:String(a[6]||''),
+  status:/^checked.?in$/i.test(String(a[7]))?'Checked In':'Checked Out',outOn:String(a[8]||''),outBy:String(a[9]||''),dcPh:String(a[10]||''),itPh:String(a[11]||''),atts:Array.isArray(a[12])?a[12]:J(a[12]),
+  retBy:String(a[13]||''),inOn:String(a[14]||''),inBy:String(a[15]||''),updOn:String(a[16]||''),updBy:String(a[17]||''),retNote:String(a[18]||''),retDc:String(a[19]||''),retIt:String(a[20]||'')});
+/* ── PROTOTYPE STORE: rows live in localStorage in the exact sheet-row shape, so the backend can be plugged in later ── */
+const LSK='cio_proto_rows_v1',DEMO_USER='Demo User';
+const IDBN='cio_proto',ST='kv';   // IndexedDB — full-quality photos do not fit in localStorage
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open(IDBN,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function lsRows(){try{const d=await idb();return await new Promise(res=>{const q=d.transaction(ST).objectStore(ST).get('rows');q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){return[]}}
+async function lsSave(rows){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(ST,'readwrite');t.objectStore(ST).put(rows,'rows');t.oncomplete=res;t.onerror=()=>rej(new Error('Browser storage full — press the bin icon to reset demo data'))})}
+const Feed={async read(){recs=(await lsRows()).map(mapRow);loaded=true;render()},refreshFromServer(){return this.read()}};
+async function post(a,p){const rows=await lsRows(),now=new Date().toISOString();
+  if(a==='addCheckOut'){const r=p.record,k=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+    if(rows.some(x=>k(x[1])===k(r.dc)&&x[7]==='Checked Out'))throw new Error('DC '+r.dc+' is already checked out');
+    rows.push([r.id,r.dc,r.hospital,r.doctor,r.receivedBy,r.expectedReturn,r.notes,'Checked Out',now,DEMO_USER,r.dcPhoto,r.itemPhoto,'[]','','','',now,DEMO_USER,'','','']);await lsSave(rows);return{ok:true}}
+  if(a==='checkInItem'){const x=rows.find(y=>String(y[0])===String(p.id));if(!x)throw new Error('Record not found');if(x[7]!=='Checked Out')throw new Error('Already checked in');if(!p.returnedBy||!p.dcPhoto||!p.itemPhoto)throw new Error('Returned By and both photos are required');
+    x[7]='Checked In';x[13]=p.returnedBy;x[14]=now;x[15]=DEMO_USER;x[16]=now;x[17]=DEMO_USER;x[18]=p.notes||'';x[19]=p.dcPhoto;x[20]=p.itemPhoto;await lsSave(rows);return{ok:true}}   // same row; photos untouched
+  throw new Error('Unknown action')}
+const active=()=>recs.filter(r=>r.status==='Checked Out'),done=()=>recs.filter(r=>r.status==='Checked In');
+const isLate=r=>r.status==='Checked Out'&&r.exp&&new Date(r.exp)<new Date();
+const findActive=dc=>active().find(r=>norm(r.dc)===norm(dc));
+
+/* ═══ CAMERA (manual capture only) + uploads — images are downscaled before upload; docs ≤ 8 MB like docPortal ═══ */
+/* device rule — phone: camera only (mandatory) · iPad/tablet: camera or upload · laptop/desktop: upload only */
+const UA=navigator.userAgent,isTab=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||(/Android/.test(UA)&&!/Mobile/.test(UA));
+const isPhone=!isTab&&/iPhone|iPod|Android.*Mobile|Mobile.*Android/.test(UA);
+const MODE=isPhone?'cam':isTab?'both':'file';
+const shots={dc:'',it:'',rdc:'',rit:''};let stream=null,camRes=null;
+function shrink(src,max=1280,qlt=.72){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qlt))};i.onerror=()=>rej(new Error('Image read failed'));i.src=src})}
+const readB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=()=>rej(new Error('Read failed'));r.readAsDataURL(f)});
+/* PHOTO CAPTURE — phone/iPad "Camera" opens the device's own full-screen camera and returns the original, full-quality photo (no downscaling);
+   laptop "Attach" opens the file picker. Every photo is shown in a window first: Use / Retake / Discard. */
+async function prep(f){const d=await readB64(f);return f.size>7*1024*1024?await shrink(d,3200,.92):d}   // only a photo over 7 MB is trimmed (still 3200 px · q .92)
+function nativePick(cam){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','environment');
+  i.onchange=async()=>{const f=i.files[0];if(!f)return res(null);try{res(await prep(f))}catch(e){showToast(e.message,'error');res(null)}};i.addEventListener('cancel',()=>res(null));i.click()})}
+const SHL={dc:'DC Photo',it:'Item Photo',rdc:'DC Photo',rit:'Item Photo'};
+async function shoot(k,how){const d=await nativePick(how==='cam');if(d){shots[k]=d;drawShots()}}   // straight in — no confirm window; Retake/Replace/✕ sit on the picture
+function drawShots(){Object.keys(SHL).forEach(k=>{const e=$('s-'+k);if(!e)return;const has=!!shots[k];
+  const cam=MODE!=='file'?`<button type="button" class="btn sm${has?'':' pri'}" data-sh="${k}" data-how="cam" title="${has?'Retake':'Camera'}"><i class="ti ti-camera"></i>${has?'Retake':'Camera'}</button>`:'',
+        up=MODE!=='cam'?`<button type="button" class="btn sm${has||MODE==='both'?'':' pri'}" data-sh="${k}" data-how="file" title="${has?'Replace':'Attach'}"><i class="ti ti-paperclip"></i>${has?'Replace':'Attach'}</button>`:'';
+  e.innerHTML=`<div class="ph${has?' has':''}"${has?` data-vwk="${k}"`:''}>${has?`<img src="${shots[k]}" alt="${SHL[k]}"/>`:'<i class="ti ti-photo"></i><span>No photo yet</span>'}`+
+    `<div class="prow">${cam}${up}${has?`<button type="button" class="btn sm ico" data-rmk="${k}" title="Remove"><i class="ti ti-x"></i></button>`:''}</div></div>`});
+  document.querySelectorAll('[data-hint]').forEach(h=>h.textContent='');if(typeof drawSteps==='function')drawSteps()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b)return shoot(b.dataset.sh,b.dataset.how);
+  const r=e.target.closest('[data-rmk]');if(r){shots[r.dataset.rmk]='';drawShots();return}
+  const v=e.target.closest('[data-vwk]');if(v){const k=v.dataset.vwk;return openPv(SHL[k],[{label:SHL[k],src:shots[k]}],0)}});
+
+/* ═══ PREVIEW (docPortal rules: Drive link → /preview iframe · base64 image → img · base64 pdf → iframe) ═══ */
+let pv={t:'',items:[],i:0};
+const Z={s:1,x:0,y:0},PT=new Map();let PG=null;
+const zst=()=>$('pv-st'),zimg=()=>zst().querySelector('img');
+function zApply(){const i=zimg();if(i)i.style.transform='translate('+Z.x+'px,'+Z.y+'px) scale('+Z.s+')';$('pv-z').textContent=Math.round(Z.s*100)+'%';zst().classList.toggle('zoomed',Z.s>1)}
+function zClamp(){const i=zimg();if(!i)return;const r=zst().getBoundingClientRect(),mx=Math.max(0,(i.offsetWidth*Z.s-r.width)/2),my=Math.max(0,(i.offsetHeight*Z.s-r.height)/2);Z.x=Math.min(mx,Math.max(-mx,Z.x));Z.y=Math.min(my,Math.max(-my,Z.y))}
+function zTo(s,cx,cy){s=Math.min(8,Math.max(1,s));const k=s/Z.s;Z.x=cx-(cx-Z.x)*k;Z.y=cy-(cy-Z.y)*k;Z.s=s;if(s<1.001){Z.s=1;Z.x=Z.y=0}zClamp();zApply()}
+const zCtr=()=>{const r=zst().getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+function zBy(f,e){const[cx,cy]=zCtr();zTo(Z.s*f,e?e.clientX-cx:0,e?e.clientY-cy:0)}
+function zReset(){Z.s=1;Z.x=Z.y=0;zApply()}
+function openPv(t,items,i){pv={t,items,i:i||0};drawPv();$('ov-pv').classList.add('open')}
+function closePv(){$('ov-pv').classList.remove('open');$('pv-st').innerHTML='';PT.clear();PG=null}
+function drawPv(){const it=pv.items[pv.i];if(!it)return;$('pv-t').textContent=pv.t+' · '+it.label;$('pv-n').textContent=(pv.i+1)+'/'+pv.items.length;
+  const o=$('ov-pv'),s=it.src,m=/\/file\/d\/([^/?]+)/.exec(s)||/[?&]id=([^&]+)/.exec(s),web=/^https?:/.test(s);
+  o.classList.toggle('noz',web||!!it.pdf);o.classList.toggle('one',pv.items.length<2);Z.s=1;Z.x=Z.y=0;PT.clear();PG=null;
+  $('pv-st').innerHTML=web?`<iframe src="${m?'https://drive.google.com/file/d/'+m[1]+'/preview':esc(s)}" allow="autoplay"></iframe><a class="btn sm pvlink" target="_blank" rel="noopener" href="${esc(s)}"><i class="ti ti-external-link"></i>Open in Drive</a>`:it.pdf?`<iframe src="${s}"></iframe>`:`<img src="${s}" alt="${esc(it.label)}" draggable="false"/>`;
+  zApply()}
+$('pv-p').onclick=()=>{pv.i=(pv.i-1+pv.items.length)%pv.items.length;drawPv()};$('pv-n2').onclick=()=>{pv.i=(pv.i+1)%pv.items.length;drawPv()};
+$('pv-zi').onclick=()=>zBy(1.4);$('pv-zo').onclick=()=>zBy(1/1.4);$('pv-zf').onclick=zReset;$('pv-x').onclick=closePv;
+(function(){const st=$('pv-st');let tap=0;
+  st.addEventListener('pointerdown',e=>{if(!zimg())return;try{st.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,{x:e.clientX,y:e.clientY});PG=null;
+    if(PT.size===1){const n=Date.now();if(n-tap<300){const[cx,cy]=zCtr();Z.s>1?zTo(1,0,0):zTo(2.5,e.clientX-cx,e.clientY-cy);tap=0}else tap=n}else tap=0});
+  st.addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(!p)return;const px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;
+    if(PT.size===2){const[a,b]=[...PT.values()],dd=Math.hypot(a.x-b.x,a.y-b.y),[cx,cy]=zCtr();if(PG)zTo(PG.s*dd/PG.d,(a.x+b.x)/2-cx,(a.y+b.y)/2-cy);else PG={d:dd||1,s:Z.s}}
+    else if(PT.size===1&&Z.s>1){Z.x+=e.clientX-px;Z.y+=e.clientY-py;zClamp();zApply();st.classList.add('drag')}});
+  const up=e=>{PT.delete(e.pointerId);PG=null;st.classList.remove('drag')};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  st.addEventListener('wheel',e=>{if(!zimg())return;e.preventDefault();zBy(Math.exp(-e.deltaY*(e.ctrlKey?.01:.002)),e)},{passive:false});
+  ['gesturestart','gesturechange','gestureend'].forEach(g=>$('ov-pv').addEventListener(g,e=>e.preventDefault()));   // Safari: no page pinch-zoom under the viewer
+  document.addEventListener('keydown',e=>{if(!$('ov-pv').classList.contains('open'))return;const k=e.key,many=pv.items.length>1;
+    if(k==='Escape')closePv();else if(k==='ArrowLeft'&&many)$('pv-p').click();else if(k==='ArrowRight'&&many)$('pv-n2').click();else if(k==='+'||k==='=')zBy(1.4);else if(k==='-')zBy(1/1.4);else if(k==='0')zReset()});
+  window.addEventListener('resize',()=>{zClamp();zApply()})})();
+const media=r=>[r.dcPh&&{label:'Check-Out DC Photo',src:r.dcPh},r.itPh&&{label:'Check-Out Item Photo',src:r.itPh},r.retDc&&{label:'Check-In DC Photo',src:r.retDc},r.retIt&&{label:'Check-In Item Photo',src:r.retIt},...r.atts.map(a=>({label:a.n||a.name||'File',src:a.u||a.url,pdf:/pdf/i.test(a.m||a.mime||'')}))].filter(x=>x&&x.src);
+function pvRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const m=media(r);if(!m.length)return showToast('No photos or files saved','error');openPv('DC '+r.dc,m,0)}
+
+/* ═══ BARCODE SCANNER — live camera (native BarcodeDetector where the browser has it, ZXing otherwise) + still-photo fallback ═══ */
+const Scan=(()=>{
+  const ov=$('ov-scan'),vid=$('sc-v'),hint=$('sc-hint'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const ZURL='https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.1/dist/iife/reader/index.js';   // ZXing-C++ compiled to WebAssembly — reads barcodes in the browsers that have no built-in detector (iPhone Safari)
+  let open=false,cb=null,stream=null,track=null,timer=0,busy=false,det=null,zw=false,zp=null,torch=false;
+  const setMsg=(t,k)=>{hint.className='schint'+(k?' '+k:'');hint.innerHTML=t?`<i class="ti ${k==='err'||k==='warn'?'ti-alert-triangle':k==='ok'?'ti-circle-check':'ti-info-circle'}"></i><span>${esc(t)}</span>`:''};
+  function loadZX(){if(window.ZXingWASM)return Promise.resolve(window.ZXingWASM);
+    return zp||(zp=new Promise((res,rej)=>{const e=document.createElement('script');e.src=ZURL;e.onload=()=>res(window.ZXingWASM);e.onerror=()=>{zp=null;rej(new Error('Scanner could not load — check your internet connection'))};document.head.appendChild(e)}))}
+  async function engine(){
+    if(det||zw)return;
+    try{if('BarcodeDetector'in window){const f=await BarcodeDetector.getSupportedFormats();if(f.includes('code_128')){det=new BarcodeDetector({formats:['code_128']});return}}}catch(e){}
+    await loadZX();zw=true}
+  async function read(src,w,h){
+    if(det){const r=await det.detect(src);return r&&r[0]?String(r[0].rawValue||''):''}
+    cv.width=w;cv.height=h;cx.drawImage(src,0,0,w,h);
+    try{const r=await window.ZXingWASM.readBarcodes(cx.getImageData(0,0,w,h),{formats:['Code128'],tryHarder:true,maxNumberOfSymbols:1});return r&&r[0]&&r[0].text?String(r[0].text):''}catch(e){return''}}
+  function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=1100;g.gain.value=.07;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
+  function stop(){open=false;clearTimeout(timer);busy=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=track=null;vid.srcObject=null;torch=false;$('sc-torch').classList.remove('on')}
+  function close(){stop();ov.classList.remove('open');cb=null}
+  function found(t){t=String(t).trim();if(!t)return;const f=cb;stop();ov.classList.remove('open');cb=null;beep();if(navigator.vibrate)navigator.vibrate(70);if(f)f(t)}
+  async function tick(){
+    if(!open)return;
+    if(!busy&&vid.readyState>=2&&vid.videoWidth){busy=true;
+      try{const vw=vid.videoWidth,vh=vid.videoHeight,k=Math.min(1,1280/vw),t=await read(vid,Math.round(vw*k),Math.round(vh*k));if(t&&open)return found(t)}catch(e){}
+      busy=false}
+    timer=setTimeout(tick,det?90:130)}
+  async function start(o){
+    cb=o.cb;$('sc-t').textContent=o.title||'Scan barcode';ov.classList.add('open');open=true;setMsg('Starting camera…');
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setMsg('Live camera needs a secure (https) page — use “Take a photo instead”.','warn');return}
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+    catch(e){if(open)setMsg(e&&e.name==='NotAllowedError'?'Camera permission was denied — allow it in the browser, or use “Take a photo instead”.':'Camera not available — use “Take a photo instead”.','warn');return}
+    if(!open){stream.getTracks().forEach(t=>t.stop());stream=null;return}
+    vid.srcObject=stream;vid.play().catch(()=>{});track=stream.getVideoTracks()[0];
+    try{const c=track.getCapabilities?track.getCapabilities():{};$('sc-torch').style.display=c.torch?'':'none';if(c.focusMode&&c.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
+    setMsg('Loading scanner…');
+    try{await engine()}catch(e){if(open)setMsg(e.message,'err');return}
+    if(!open)return;setMsg('Hold the barcode inside the frame — it scans by itself');tick()}
+  async function fromPhoto(file){
+    setMsg('Reading photo…');
+    try{await engine();
+      const url=URL.createObjectURL(file),img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Could not open the photo'));i.src=url});
+      let t='';for(const m of[2200,1400,900]){const k=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));t=await read(img,Math.round(img.naturalWidth*k),Math.round(img.naturalHeight*k));if(t)break}
+      URL.revokeObjectURL(url);
+      if(t)return found(t);setMsg('No barcode found in that photo — move closer, keep it flat and sharp, then try again.','err')}
+    catch(e){setMsg(e.message,'err')}}
+  $('sc-x').onclick=close;
+  $('sc-torch').onclick=async()=>{if(!track)return;try{torch=!torch;await track.applyConstraints({advanced:[{torch}]});$('sc-torch').classList.toggle('on',torch)}catch(e){torch=false}};
+  $('sc-photo').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.onchange=()=>{if(i.files[0])fromPhoto(i.files[0])};i.click()};
+  document.addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&open)close()});
+  return{open:start,close,get active(){return open}}
+})();
+
+/* ═══ CHECK-OUT ═══ */
+let saving=false;
+async function checkOut(){
+  if(saving)return;
+  const dc=$('f-dc').value.trim(),h=$('f-h').value.trim(),d=$('f-d').value.trim(),rb=$('f-rb').value.trim(),note=$('f-note').value.trim();
+  const miss=!dc?'DC Number':(!h&&!d)?'Hospital or Doctor (at least one)':!rb?'Received By':!expDate()?'Expected Return':!shots.dc?'DC Photo':!shots.it?'Item Photo':'';
+  if(miss)return showToast(miss+' is required','error');
+  if(expMan&&expDate()<=new Date())return showToast('Expected return must be in the future','error');
+  const exp=(expMan?expDate():new Date(Date.now()+expH*36e5)).toISOString();   // preset = moment of check-out + hours · manual = chosen date/time
+  if(h&&!hospitals().some(x=>norm(x)===norm(h)))return showToast('Choose the Hospital from the list','error');
+  if(d&&!doctors().some(x=>norm(x)===norm(d)))return showToast('Choose the Doctor from the list','error');
+  if(!loaded)return showToast('Still loading — please wait a moment','error');
+  saving=true;$('b-save').disabled=true;
+  try{await Feed.refreshFromServer().catch(()=>{});                       // fresh copy before the duplicate check
+    if(findActive(dc))throw new Error('DC '+dc+' is already checked out — check it in first');
+    let t=Date.now(),id=tsId(t);const used=new Set(recs.map(r=>r.id));while(used.has(id))id=tsId(++t);
+    const rec={id,dc,hospital:h,doctor:d,receivedBy:rb,expectedReturn:exp,notes:note,dcPhoto:shots.dc,itemPhoto:shots.it};
+    showToast('Saving & uploading photos…');
+    await post('addCheckOut',{record:rec});
+    const loc=mapRow([id,dc,h,d,rb,exp,note,'Checked Out',new Date().toISOString(),'',shots.dc,shots.it,[],'','','',new Date().toISOString(),'']);
+    recs.unshift(loc);render();clearForm();showToast('Checked out — DC '+dc,'success');setTab('act');
+    Feed.refreshFromServer().catch(()=>{});                                  // replace optimistic row with the server copy (Updated On/By filled by backend)
+  }catch(e){showToast('Not saved: '+e.message,'error')}
+  saving=false;$('b-save').disabled=false}
+function clearForm(){['f-dc','f-h','f-d','f-rb','f-note'].forEach(i=>$(i).value='');shots.dc=shots.it='';$('f-exp').value='';setExp(0);drawShots();dcHint()}
+/* live status under the DC number: new · already out (jump straight to Check-In) · seen before */
+function dcHint(){const e=$('f-dchint');if(!e)return;const v=$('f-dc').value.trim();
+  if(!v||!loaded){e.className='dchint';e.innerHTML='';return}
+  const a=findActive(v);
+  if(a){e.className='dchint on warn';e.innerHTML=`<i class="ti ti-alert-triangle"></i><span>Already checked out${a.recvBy?' to '+esc(a.recvBy):''}</span><button type="button" class="lnk" data-goin="${esc(v)}">Check it in</button>`}
+  else if(done().some(x=>norm(x.dc)===norm(v))){e.className='dchint on info';e.innerHTML='<i class="ti ti-history"></i><span>Returned earlier — this will be a new check-out</span>'}
+  else{e.className='dchint on ok';e.innerHTML='<i class="ti ti-circle-check"></i><span>New DC — ready to check out</span>'}}
+$('f-dc').addEventListener('input',dcHint);
+$('f-scan').onclick=()=>Scan.open({title:'Scan DC barcode',cb:t=>{$('f-dc').value=t;dcHint();showToast('DC number scanned: '+t,'success')}});
+$('b-save').onclick=checkOut;$('b-clr').onclick=clearForm;
+
+/* ═══ CHECK-IN — scan the DC barcode → the checked-out DC loads with its details → Returned By + 2 photos → confirm (updates the original row) ═══ */
+let ci={id:'',msg:null};
+const ciRec=()=>ci.id?(recs.find(r=>r.id===ci.id&&r.status==='Checked Out')||null):null;
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),n=m%60;return d?d+'d '+h+'h':h?h+'h '+n+'m':n+'m'};
+function inMsg(kind,text){ci.msg=text?{kind,text}:null;const e=$('in-msg');if(!e)return;const m=ci.msg;e.className='inmsg'+(m?' on '+m.kind:'');e.innerHTML=m?`<i class="ti ${m.kind==='ok'?'ti-circle-check':'ti-alert-circle'}"></i><span>${esc(m.text)}</span>`:''}
+function resetIn(){$('in-by').value='';$('in-note').value='';shots.rdc=shots.rit='';drawShots()}
+function ciLoad(txt){
+  const code=String(txt||'').replace(/[\u0000-\u001f]/g,'').trim();
+  if(!code){showToast('Scan or enter a DC number','error');return false}
+  if(!loaded){showToast('Still loading — please wait a moment','error');return false}
+  const r=findActive(code);
+  if(r){if(ci.id!==r.id)resetIn();ci.id=r.id;inMsg(null);$('in-dc').value='';$('in-card').dataset.sig='';setTab('in');showToast('DC '+r.dc+' found — verify and confirm','success');return true}
+  const d=done().filter(x=>norm(x.dc)===norm(code)).sort((a,b)=>b.inOn.localeCompare(a.inOn))[0];
+  ci.id='';setTab('in');
+  inMsg('err',d?'DC '+d.dc+' was already checked in on '+fmt(d.inOn)+' — nothing more to do.':'DC '+code+' is not in the checked-out list. Check the number, or scan again.');
+  showToast(d?'Already checked in':'DC not found','error');return false}
+function openIn(id){const r=recs.find(x=>x.id===id);if(!r||r.status!=='Checked Out')return showToast('This DC is not checked out','error');
+  if(ci.id!==id)resetIn();ci.id=id;inMsg(null);$('in-card').dataset.sig='';setTab('in')}
+const startScanIn=()=>Scan.open({title:'Scan DC to check in',cb:ciLoad});
+function drawSteps(){const e=$('in-steps');if(!e)return;const r=ciRec(),ready=!!(r&&$('in-by').value.trim()&&shots.rdc&&shots.rit),S=r?['done',ready?'done':'on',ready?'on':'']:['on','',''];
+  e.innerHTML=[['Scan DC'],['Review details'],['Confirm return']].map(([l],i)=>`<div class="step ${S[i]}"><b>${S[i]==='done'?'<i class="ti ti-check"></i>':i+1}</b><span>${l}</span></div>`).join('')}
+const kv=(ic,l,v,w)=>`<div class="kvi${w?' w':''}"><i class="ti ${ic}"></i><div><small>${l}</small><span class="v">${v||'<span class="dim">—</span>'}</span></div></div>`;
+const thumb=(r,f,l)=>r[f]?`<button type="button" class="thumb" data-ph="${esc(r.id)}:${f}" title="${l}"><img src="${r[f]}" alt="${l}"/><span>${l}</span></button>`:'';
+function drawIn(){
+  if(!$('p-in'))return;
+  const r=ciRec();
+  if(ci.id&&!r){ci.id='';resetIn();$('in-card').dataset.sig=''}      // checked in elsewhere / removed
+  $('in-empty').style.display=r?'none':'';$('in-main').style.display=r?'':'none';
+  const n=active().length;$('in-pend').innerHTML=loaded?(n?`<i class="ti ti-clock"></i><span><b>${n}</b> DC${n===1?' is':'s are'} currently checked out</span>`:'<i class="ti ti-circle-check"></i><span>No DC is checked out right now</span>'):'';
+  if(r){const late=isLate(r),sig=[r.id,late,Math.floor(Date.now()/6e4)].join('|'),el=$('in-card');
+    if(el.dataset.sig!==sig){el.dataset.sig=sig;
+      const exp=r.exp?fmt(r.exp)+(late?` · <b style="color:var(--red)">overdue by ${dur(Date.now()-new Date(r.exp))}</b>`:` · due in ${dur(new Date(r.exp)-Date.now())}`):'';
+      el.innerHTML=`<div class="dchead${late?' late':''}"><i class="ti ti-file-invoice"></i><div><small>DC number</small><div class="num">${esc(r.dc)}</div></div><div class="bg"><span class="badge b-out">Checked Out</span>${late?'<span class="badge b-late">Overdue</span>':''}</div></div>
+<div class="kv">${kv('ti-building-hospital','Hospital',esc(r.hosp))}${kv('ti-stethoscope','Doctor',esc(r.doc))}${kv('ti-user-check','Received by',esc(r.recvBy))}${kv('ti-user-circle','Checked out by',esc(r.outBy))}${kv('ti-logout','Checked out',fmt(r.outOn)+' · out for '+dur(Date.now()-new Date(r.outOn)))}${kv('ti-clock-hour-4','Expected return',exp)}${r.note?kv('ti-notes','Notes',esc(r.note),1):''}</div>
+${r.dcPh||r.itPh?`<div class="thumbs">${thumb(r,'dcPh','Check-out DC photo')}${thumb(r,'itPh','Check-out item photo')}</div>`:''}`}}
+  drawSteps()}
+$('in-scan').onclick=startScanIn;
+$('in-find').onclick=()=>ciLoad($('in-dc').value);
+$('in-dc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ciLoad($('in-dc').value)}};   // handheld scanners type the number + Enter
+$('in-dc').addEventListener('input',()=>{if(ci.msg)inMsg(null)});
+$('in-by').addEventListener('input',drawSteps);
+$('in-same').onclick=()=>{const r=ciRec();if(r){$('in-by').value=r.recvBy;drawSteps()}};
+$('in-cancel').onclick=()=>{ci.id='';resetIn();inMsg(null);drawIn()};
+$('in-rescan').onclick=()=>{ci.id='';resetIn();inMsg(null);drawIn();startScanIn()};
+$('in-go').onclick=async()=>{
+  const r=ciRec();if(!r)return showToast('Scan a DC first','error');
+  const by=$('in-by').value.trim(),nt=$('in-note').value.trim();
+  const miss=!by?'Returned By':!shots.rdc?'DC Photo':!shots.rit?'Item Photo':'';if(miss)return showToast(miss+' is required for Check-In','error');
+  const b=$('in-go');if(b.disabled)return;b.disabled=true;
+  try{await Feed.refreshFromServer().catch(()=>{});
+    const x=recs.find(y=>y.id===r.id);if(!x||x.status!=='Checked Out')throw new Error('Already checked in');
+    showToast('Saving check-in…');await post('checkInItem',{id:x.id,returnedBy:by,notes:nt,dcPhoto:shots.rdc,itemPhoto:shots.rit});
+    const now=new Date().toISOString();Object.assign(x,{status:'Checked In',retBy:by,inOn:now,updOn:now,retNote:nt,retDc:shots.rdc,retIt:shots.rit});      // same record, photos/attachments untouched
+    ci.id='';resetIn();inMsg('ok','DC '+x.dc+' checked in successfully. Scan the next DC when you are ready.');render();showToast('Checked in — DC '+x.dc,'success');Feed.refreshFromServer().catch(()=>{});
+  }catch(e){showToast('Not saved: '+e.message,'error')}
+  b.disabled=false};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)$(c.dataset.close).classList.remove('open');
+  const i=e.target.closest('[data-in]');if(i)openIn(i.dataset.in);const v=e.target.closest('[data-view]');if(v)pvRec(v.dataset.view);
+  const g=e.target.closest('[data-goin]');if(g)ciLoad(g.dataset.goin);const sc=e.target.closest('[data-scanin]');if(sc){setTab('in');startScanIn()}});
+
+/* ═══ LISTINGS + PIVOT ═══ */
+const mm=(r,s)=>String(s||'').toLowerCase().split(/\s+/).filter(Boolean).every(w=>[r.dc,r.hosp,r.doc,r.recvBy,r.retBy,r.note].join(' ').toLowerCase().includes(w));
+const phb=(r,f,l,ic)=>r[f]?`<button class="btn sm ico" data-ph="${esc(r.id)}:${f}" title="${l}" aria-label="${l}"><i class="ti ${ic}"></i></button>`:'';
+const outPh=r=>'<span class="nw">'+phb(r,'dcPh','Check-Out DC photo','ti-file-invoice')+phb(r,'itPh','Check-Out Item photo','ti-package')+'</span>';
+const inPh=r=>'<span class="nw">'+phb(r,'retDc','Check-In DC photo','ti-file-invoice')+phb(r,'retIt','Check-In Item photo','ti-package')+'</span>';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const[id,f]=b.dataset.ph.split(':'),r=recs.find(x=>x.id===id);if(!r||!r[f])return;
+  const L={dcPh:'Check-Out DC Photo',itPh:'Check-Out Item Photo',retDc:'Check-In DC Photo',retIt:'Check-In Item Photo'};openPv('DC '+r.dc,[{label:L[f],src:r[f]}],0)});
+const files=r=>{const n=media(r).length;return n?`<button class="btn sm" data-view="${esc(r.id)}"><i class="ti ti-photo"></i>${n}</button>`:'<span class="dim">—</span>'};
+function tbl(head,body,foot){return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="12" class="empty">${loaded?'Nothing here':'Loading…'}</td></tr>`}</tbody>${foot||''}</table></div>`}
+function bar(k,n){return `<div class="bar"><input data-q="${k}" value="${esc(q[k])}" placeholder="Search DC, hospital, doctor, person…"/>${k==='act'?'<button type="button" class="btn pri sm keep" data-scanin title="Scan a DC barcode to check it in"><i class="ti ti-scan"></i>Scan to check-in</button>':''}<span class="sp"></span><span class="dim">${n} item(s)</span></div>`}
+function rActive(){const L=active().filter(r=>mm(r,q.act)).sort((a,b)=>b.outOn.localeCompare(a.outOn));
+  return bar('act',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Expected</th><th>Notes</th><th></th>',
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${esc(r.recvBy)}</td><td><div class="nw">${fmt(r.outOn)}${outPh(r)}</div><div class="dim">${esc(r.outBy)}</div></td>
+   <td>${fmt(r.exp)} ${isLate(r)?'<span class="badge b-late">Overdue</span>':''}</td><td>${esc(r.note)}</td>
+   <td><button class="btn sm grn" data-in="${esc(r.id)}" title="Check-In"><i class="ti ti-login"></i>Check-In</button></td></tr>`).join(''))}
+function rDone(){const L=done().filter(r=>mm(r,q.done)).sort((a,b)=>b.inOn.localeCompare(a.inOn));
+  return bar('done',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Returned By</th><th>In On</th><th>Return Notes</th><th>Updated</th>',
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${esc(r.recvBy)}</td><td><div class="nw">${fmt(r.outOn)}${outPh(r)}</div></td><td>${esc(r.retBy)}</td><td><div class="nw">${fmt(r.inOn)}${inPh(r)}</div></td><td>${esc(r.retNote)}</td>
+   <td>${fmt(r.updOn)}<div class="dim">${esc(r.updBy)}</div></td></tr>`).join(''))}
+function rSum(){const m=new Map();recs.forEach(r=>{const k=r.hosp||'—',o=m.get(k)||{h:k,out:0,inn:0,act:0,late:0};o.out++;if(r.status==='Checked In')o.inn++;else{o.act++;if(isLate(r))o.late++}m.set(k,o)});
+  const L=[...m.values()].sort((a,b)=>b.act-a.act||a.h.localeCompare(b.h)),T=L.reduce((t,o)=>({out:t.out+o.out,inn:t.inn+o.inn,act:t.act+o.act,late:t.late+o.late}),{out:0,inn:0,act:0,late:0});
+  const k=(l,v,c)=>`<div class="kpi"><small>${l}</small><div style="color:var(--${c})">${v}</div></div>`;
+  return `<div class="kpis">${k('Total Check-Outs',T.out,'accent')}${k('Checked In',T.inn,'teal')}${k('Still Out',T.act,'amber')}${k('Overdue',T.late,'red')}</div>`+
+   tbl('<th>Hospital</th><th class="n">Check-Out</th><th class="n">Check-In</th><th class="n">Still Out</th><th class="n">Overdue</th>',
+   L.map(o=>`<tr><td>${esc(o.h)}</td><td class="n">${o.out}</td><td class="n">${o.inn}</td><td class="n">${o.act?`<span class="badge b-out">${o.act}</span>`:0}</td><td class="n">${o.late?`<span class="badge b-late">${o.late}</span>`:0}</td></tr>`).join(''),
+   L.length?`<tfoot><tr><td>Total</td><td class="n">${T.out}</td><td class="n">${T.inn}</td><td class="n">${T.act}</td><td class="n">${T.late}</td></tr></tfoot>`:'')}
+function setTab(t){tab=t;render();if(t==='in'&&!ciRec()&&!isPhone&&!isTab)setTimeout(()=>{if(tab==='in'&&!Scan.active)$('in-dc').focus()},40)}
+function render(){
+  $('tabs').innerHTML=[['out','ti-logout','Check-Out',''],['in','ti-scan','Check-In',''],['act','ti-clock','Still Out',active().length],['done','ti-circle-check','Returned',done().length],['sum','ti-table','Summary','']]
+    .map(([k,i,l,n])=>`<button class="tab-btn${tab===k?' active':''}" data-t="${k}" title="${l}"><i class="ti ${i}"></i><span>${l}${n!==''?` <b>${n}</b>`:''}</span></button>`).join('');
+  ['out','in','act','done','sum'].forEach(k=>$('p-'+k).style.display=tab===k?'':'none');drawIn();dcHint();
+  if(tab==='act')$('p-act').innerHTML=rActive();else if(tab==='done')$('p-done').innerHTML=rDone();else if(tab==='sum')$('p-sum').innerHTML=rSum();
+  const f=document.activeElement;if(f&&f.dataset&&f.dataset.q){f.setSelectionRange(f.value.length,f.value.length)}}
+$('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t)setTab(t.dataset.t)};
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.q;if(!k)return;q[k]=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('[data-q="'+k+'"]');if(n){n.focus();n.setSelectionRange(pos,pos)}});
+
+let expH=0,expMan=false;
+const fmtDue=d=>d.toLocaleString('en-GB',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const locIn=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes());
+function expDate(){if(expMan){const v=$('f-exp').value;if(!v)return null;const d=new Date(v);return isNaN(d)?null:d}return expH?new Date(Date.now()+expH*36e5):null}
+function drawExp(){document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.h==='m'?expMan:(!expMan&&+b.dataset.h===expH)));
+  $('manw').classList.toggle('on',expMan);const d=expDate();$('due').textContent=d?'Due '+fmtDue(d):''}
+function setExp(h){expMan=false;expH=h;drawExp()}
+function setManual(){expMan=true;expH=0;const f=$('f-exp');f.min=locIn(new Date());if(!f.value)f.value=locIn(new Date(Date.now()+36e5));drawExp();f.focus()}
+$('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.h==='m'?setManual():setExp(+b.dataset.h)};
+$('f-exp').oninput=$('f-exp').onchange=drawExp;
+setInterval(()=>{if(expH&&!expMan)drawExp()},60000);
+cache.start();
+drawShots();render();
+Feed.read().catch(e=>showToast('Could not load records: '+e.message,'error'));
+setInterval(()=>{Feed.read().catch(()=>{})},15000);
+</script>
+</body>
+</html>
