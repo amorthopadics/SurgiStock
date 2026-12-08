@@ -21,7 +21,7 @@
   'use strict';
   if (global.AP2Api) return;
 
-  const ENDPOINT = 'https://script.google.com/macros/s/AKfycby-3hrCpulIyVQtuEtSHf9z0lMVqnCuMNplze4d1Udh6rk0F9rgqQmWfl1JI3syir-axQ/exec';
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbztpuVaD6Y3LUT5NAVLgWsEXkO7RytJAR-3Jm9hFScoacnxQSw6cuOe1DOgUX8PeMfsdQ/exec';
   // const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwIW_KxriNOVnGmHCAq0QB25x0L-z-bKczqgL3YukYyDbz6GPaoOmVheThnCUPXKlu1Dg/exec';
 
   /* ── session: same lookup order every module used before ── */
