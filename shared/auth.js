@@ -43,7 +43,7 @@
      Once every page loads api.js, delete the fallback string below. */
   const API_BASE = (window.AP2Api && window.AP2Api.ENDPOINT)
     || (console.warn('[Auth] shared/api.js not loaded on this page — using built-in fallback endpoint'),
-        'https://script.google.com/macros/s/AKfycbwwBxvrrc32LuHDzk3aJ2_qKtqthZOdlttEbcLTqLEbfHEZIogi76LpZMc5SSKV1aPRlw/exec');
+        'https://script.google.com/macros/s/AKfycby-3hrCpulIyVQtuEtSHf9z0lMVqnCuMNplze4d1Udh6rk0F9rgqQmWfl1JI3syir-axQ/exec');
    
 
      
