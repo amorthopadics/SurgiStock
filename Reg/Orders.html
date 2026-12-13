@@ -793,8 +793,30 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .od-tbl .log-table th{position:static;cursor:default}
 .od-tbl .log-table th:hover{color:var(--text3)}
 .od-tbl tfoot td{font-weight:700;background:var(--bg3);border-bottom:0}
-#ov.tr .ln{grid-template-columns:minmax(0,1fr) 150px 100px auto}
-#ov.tr .opt small{font-size:11px}
+#ov select option{background:var(--surface);color:var(--text)}
+.om .fi .cb>select{width:100%;height:38px;padding-left:34px;text-overflow:ellipsis}
+#ov.tr .ln{grid-template-columns:minmax(0,1fr) 138px 96px auto}
+.trn{display:flex;justify-content:flex-end}.trn>*{width:44px;text-align:right;font-family:var(--mono)}.trn.h>*{font-family:var(--font)}
+#ov.tr .opt>span{min-width:0}#ov.tr .opt small{flex:none;font-size:11px}
+@container ordw (max-width:520px){
+  #ov.tr .ln.hd{display:none}
+  #ov.tr .ln{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"it x" "stk qty";row-gap:8px}
+  #ov.tr .ln .stk{text-align:left;align-self:center}
+  #ov.tr .trn{justify-content:flex-start;gap:12px}#ov.tr .trn>*{width:auto;text-align:left}
+  #ov.tr .trn>*::before{content:attr(data-l) " ";font-family:var(--font);font-size:10.5px;color:var(--text3)}
+  #ov.tr .ln .qc{justify-self:end;width:104px}
+}
+#tr-body .log-table td{vertical-align:top}.t-sub{font-size:11px;margin-top:2px}
+.t-act{white-space:nowrap;text-align:right}.t-act .btn+.btn{margin-left:4px}
+.t-route i{vertical-align:-2px;color:var(--text3)}
+@media(max-width:700px){
+  #tr-body .tr-tbl,#tr-body .tr-tbl tbody{display:block}#tr-body .tr-tbl thead{display:none}
+  #tr-body .tr-tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no st" "route route" "items qty" "act act";gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--border)}
+  #tr-body .tr-tbl td{display:block;padding:0;border:0;text-align:left}
+  #tr-body .t-no{grid-area:no}#tr-body .t-st{grid-area:st;text-align:right}#tr-body .t-route{grid-area:route}
+  #tr-body .t-items{grid-area:items}#tr-body .t-qty{grid-area:qty;text-align:right}#tr-body .t-qty::before{content:attr(data-l) " ";color:var(--text3);font-size:11px}
+  #tr-body .t-act{grid-area:act;text-align:left}#tr-body .t-act:empty{display:none}
+}
 </style>
 </head>
 <body>
@@ -987,7 +1009,7 @@ const savePO=()=>{wr(OPK,PENDO);msInd();};
 function rebuildOrders(){
   const ids=new Set(srvOrders.map(o=>o.id)),m=srvOrders.slice();
   PENDO.forEach(p=>{const q=p.order;if(!q)return;
-    const o={id:q.id,no:'—',type:q.type,date:q.date,storeId:q.storeId,storeName:q.storeName,partyType:q.partyType,partyId:q.partyId,party:q.party,note:q.note,lines:(q.lines||[]).map(l=>({...l})),ts:'',by:'',pending:true};
+    const o={id:q.id,no:'—',type:q.type,date:q.date,storeId:q.storeId,storeName:q.storeName,partyType:q.partyType,partyId:q.partyId,party:q.party,note:q.note,lines:(q.lines||[]).map(l=>({...l})),ts:'',by:q.by||'',pending:true};
     if(p.kind==='update'){const i=m.findIndex(x=>x.id===q.id);if(i>=0)m[i]={...o,no:m[i].no,ts:m[i].ts,by:m[i].by};}
     else if(!ids.has(q.id))m.push(o);});
   orders=m.sort((a,b)=>b.id.localeCompare(a.id));
@@ -1225,7 +1247,7 @@ function fillO(o){
     $('od-ico').className='ti ti-arrows-exchange';{const tt=$('od-ico').parentNode;tt.classList.remove('out','in');}
     $('od-title').textContent='Transfer '+o.no+' · '+st;
     $('od-body').innerHTML=odInfo(c('Order No',esc(o.no)+(o.pending?' <span class="badge out"><i class="ti ti-loader-2 spinner"></i> Syncing…</span>':''))+c('Date',esc(fmtO(o.date)))+c('From store',esc(o.storeName))+c('To store',esc(o.party))
-      +c('Status','<span class="badge '+({pending:'amber',accepted:'in',rejected:'red',cancelled:'out'}[st])+'">'+st+'</span>')+c('Sent',esc(o.note),1)+(r?c('Result',esc(r.o.note),1):''))
+      +c('Status','<span class="badge '+({pending:'amber',accepted:'in',rejected:'red',cancelled:'out'}[st])+'">'+st+'</span>')+c('Sent by',esc(trWho(o)||'—'))+(/^Sent$/.test(o.note)?'':c('Note',esc(o.note.replace(/^Sent · /,''))))+(r?c('Result',esc(trWho(r.o)||'—')+(/^(Received|Cancelled)$/.test(r.o.note)?'':'<div class="dim" style="font-size:11px">'+esc(r.o.note)+'</div>')):''))
       +'<div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th>Medical Domain</th><th class="n">Qty</th><th class="n">Sender stock</th></tr></thead><tbody>'
       +o.lines.map((l,i)=>`<tr><td class="num">${i+1}</td><td class="cell-item"><b>${esc(l.label)}</b></td><td class="ms-dm">${esc(l.domain)}</td><td class="n">${l.qty}</td><td class="n dim">${sm[stockKey(o.storeId,l.itemId)]||0}${st==='pending'?' · Rsv '+(rv[stockKey(o.storeId,l.itemId)]||0):''}</td></tr>`).join('')
       +`</tbody><tfoot><tr><td></td><td colspan="2">Total · ${o.lines.length} item${o.lines.length>1?'s':''}</td><td class="n">${tot}</td><td></td></tr></tfoot></table></div>`
@@ -1679,10 +1701,10 @@ function renderLines(){
   const ed=!!draft.id,sm=stockMap(draft.id),sa=ed?stockMap():sm,rv=reserved(),store=$('f-store').value,canRet=ed&&!isRec(draft.src);
   const tag=l=>l.mode==='ret'?'<span class="badge in">'+retLabel()+'</span>':'';
   $('lines').innerHTML=draft.lines.length?(ed&&canRet?'<div class="lnhint"><i class="ti ti-info-circle"></i>Change quantities, add or remove items — or tap <i class="ti ti-arrow-back-up"></i> to record '+(formType==='out'?'a return':'a claim / damaged')+'.</div>':'')
-    +`<div class="ln hd"><span>Item</span><span style="text-align:right">${formType==='tr'?'Stock · Rsv · Avl':'In stock'}</span><span>Qty</span><span></span></div>`
+    +`<div class="ln hd"><span>Item</span>${formType==='tr'?'<span class="trn h"><span>Stock</span><span>Rsv</span><span>Avl</span></span>':'<span style="text-align:right">In stock</span>'}<span>Qty</span><span></span></div>`
     +draft.lines.map((l,n)=>`<div class="ln">
       <div class="it"><b>${esc(l.label)}</b><small>${esc(l.domain)}</small>${tag(l)}</div>
-      <div class="stk"><span class="sl">In stock</span>${formType==='tr'?(()=>{const k=stockKey(store,l.itemId),s0=sm[k]||0,r0=rv[k]||0;return s0+' <small class="dim">· '+r0+' · '+Math.max(0,s0-r0)+'</small>';})():((formType==='in'&&ed)?sa:sm)[stockKey(store,l.itemId)]||0}</div>
+      <div class="stk"><span class="sl">In stock</span>${formType==='tr'?(()=>{const k=stockKey(store,l.itemId),s0=sm[k]||0,r0=rv[k]||0;return '<span class="trn"><span data-l="Stock">'+s0+'</span><span class="dim" data-l="Rsv">'+r0+'</span><span class="dim" data-l="Avl">'+Math.max(0,s0-r0)+'</span></span>';})():((formType==='in'&&ed)?sa:sm)[stockKey(store,l.itemId)]||0}</div>
       <div class="qc"><input type="text" inputmode="numeric" data-int autocomplete="off" value="${l.qty}" data-n="${n}" aria-label="Quantity" onwheel="this.blur()"/></div>
       <span class="rbs">${ed&&canRet&&l.orig!==undefined?`<button type="button" class="ib rm" data-pe="${n}" title="${l.mode==='ret'?'Cancel '+retLabel().toLowerCase():retLabel()}" aria-label="${retLabel()}"><i class="ti ${l.mode==='ret'?'ti-x':'ti-arrow-back-up'}"></i></button>`:''}${l.mode==='ret'?'':`<button type="button" class="ib rm" data-rm="${n}" title="Remove" aria-label="Remove"><i class="ti ti-x"></i></button>`}</span></div>`).join('')
     :'<div class="ln none">Search above and tick the items to add</div>';
@@ -1814,37 +1836,40 @@ function reserved(){const m={},res=trState();
 const trToday=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());};
 const trStamp=()=>{const d=new Date();return trToday()+' '+p2(d.getHours())+':'+p2(d.getMinutes());};
 const sigOf=(verb)=>{const u=getUser();return verb+' by '+(u.name||u.email||'user')+' ('+(u.email||'')+') · '+trStamp();};
-const senderOf=o=>((o.note||'').match(/\(([^()\s]+@[^()\s]+)\)/)||[])[1]||'';
+const senderOf=o=>String(o.by||'');
+const trWho=o=>[o.by,o.ts].filter(Boolean).join(' · ');
 let trFilter='pending';
 const TRST={acc:'accepted',rej:'rejected',can:'cancelled'};
 function renderTr(){
-  const a=access(),res=trState(),me=String(a.u.email||'').toLowerCase();
+  const res=trState();
   const all=orders.filter(o=>trKind(o)==='req'&&(canSee(o.storeId)||canSee(o.partyId))).map(o=>({o,r:res.get(o.id),st:res.has(o.id)?TRST[res.get(o.id).k]:'pending'}));
   const cnt=k=>all.filter(x=>k==='all'||x.st===k).length;
   $('tr-count').textContent=cnt('pending');
   $('tr-pills').innerHTML=['pending','accepted','rejected','cancelled','all'].map(k=>`<button type="button" class="chip${trFilter===k?' on':''}" data-trf="${k}">${k[0].toUpperCase()+k.slice(1)} (${cnt(k)})</button>`).join('');
   const list=all.filter(x=>trFilter==='all'||x.st===trFilter);
   if(!list.length){$('tr-body').innerHTML='<div class="empty">No '+(trFilter==='all'?'':trFilter+' ')+'transfers.</div>';return;}
-  $('tr-body').innerHTML='<table class="log-table"><thead><tr><th>Order No</th><th>Date</th><th>From</th><th>To</th><th>Items</th><th class="n">Qty</th><th>Status</th><th></th></tr></thead><tbody>'+list.map(({o,r,st})=>{
-    const mine=senderOf(o).toLowerCase()===me&&me!=='';
-    const canAct=st==='pending'&&(a.all||(canSee(o.partyId)&&!mine)),canCan=st==='pending'&&(a.all||canSee(o.storeId));
-    const bc={pending:'amber',accepted:'in',rejected:'red',cancelled:'out'}[st];
-    return `<tr data-oid="${esc(o.id)}"${o.id===oid?' class="sel"':''}><td class="mono">${esc(o.no)}${o.pending?' <i class="ti ti-loader-2 spinner"></i>':''}</td><td>${esc(o.date)}</td><td>${esc(o.storeName)}</td><td>${esc(o.party)}</td>
-      <td>${esc(o.lines.map(l=>l.label+' ×'+l.qty).join(', '))}<div class="dim" style="font-size:11px">${esc(o.note)}</div></td><td class="n">${o.lines.reduce((x,l)=>x+l.qty,0)}</td>
-      <td><span class="badge ${bc}">${st}</span>${r?`<div class="dim" style="font-size:11px">${esc(r.o.note)}</div>`:''}</td>
-      <td style="white-space:nowrap">${canAct?`<button class="btn in btn-sm" type="button" data-tra="acc" data-id="${esc(o.id)}">Accept</button> <button class="btn out btn-sm" type="button" data-tra="rej" data-id="${esc(o.id)}">Reject</button> `:''}${canCan?`<button class="btn btn-sm" type="button" data-tra="can" data-id="${esc(o.id)}">Cancel</button>`:''}</td></tr>`;}).join('')+'</tbody></table>';
+  $('tr-body').innerHTML='<table class="log-table tr-tbl"><thead><tr><th>Order No</th><th>From → To</th><th>Items</th><th class="n">Qty</th><th>Status</th><th></th></tr></thead><tbody>'+list.map(({o,r,st})=>{
+    const pm=trPerm(o,st),bc={pending:'amber',accepted:'in',rejected:'red',cancelled:'out'}[st],n=o.lines.length;
+    const its=o.lines.slice(0,2).map(l=>l.label+' ×'+l.qty).join(', ')+(n>2?' +'+(n-2)+' more':'');
+    const nt=String(o.note||'').replace(/^Sent( · )?/,''),rn=r?String(r.o.note||'').replace(/^(Received|Cancelled)$/,''):'';
+    return `<tr data-oid="${esc(o.id)}"${o.id===oid?' class="sel"':''}>
+      <td class="t-no mono">${esc(o.no)}${o.pending?' <i class="ti ti-loader-2 spinner"></i>':''}<div class="dim t-sub">${esc(fmtO(o.date))}</div></td>
+      <td class="t-route"><b>${esc(o.storeName)}</b> <i class="ti ti-arrow-right"></i> <b>${esc(o.party)}</b></td>
+      <td class="t-items">${esc(its)}<div class="dim t-sub">Sent by ${esc(trWho(o)||'—')}${nt?' · '+esc(nt):''}</div></td>
+      <td class="t-qty n" data-l="Qty">${o.lines.reduce((x,l)=>x+l.qty,0)}</td>
+      <td class="t-st"><span class="badge ${bc}">${st}</span>${r?`<div class="dim t-sub">${esc(trWho(r.o)||'')}${rn?' · '+esc(rn):''}</div>`:''}</td>
+      <td class="t-act">${pm.act?`<button class="btn in btn-sm" type="button" data-tra="acc" data-id="${esc(o.id)}">Accept</button><button class="btn out btn-sm" type="button" data-tra="rej" data-id="${esc(o.id)}">Reject</button>`:''}${pm.can?`<button class="btn btn-sm" type="button" data-tra="can" data-id="${esc(o.id)}">Cancel</button>`:''}</td></tr>`;}).join('')+'</tbody></table>';
 }
-function trPush(order){PENDO.push({kind:'add',order});savePO();rebuildOrders();render();flushOrders();}
+function trPush(order){order.by=String(getUser().email||'');PENDO.push({kind:'add',order});savePO();rebuildOrders();render();flushOrders();}
 function trAct(k,id){
   const o=orders.find(x=>x.id===id&&trKind(x)==='req');if(!o)return;
   if(trState().has(id))return showToast('This transfer already has a result','error');
   const a=access(),mine=senderOf(o).toLowerCase()===String(a.u.email||'').toLowerCase()&&a.u.email;
   if(k==='can'?!(a.all||canSee(o.storeId)):!(a.all||(canSee(o.partyId)&&!mine)))return showToast('You cannot '+(k==='can'?'cancel':k==='acc'?'accept':'reject')+' this transfer','error');
-  let note=sigOf(k==='acc'?'Accepted':k==='rej'?'Rejected':'Cancelled');
-  if(k==='rej'){const r=prompt('Reason for rejection:');if(r===null)return;if(!r.trim())return showToast('Reason is required','error');note=r.trim()+' — '+note;}
+  let note=k==='acc'?'Received':k==='rej'?'Rejected':'Cancelled';
+  if(k==='rej'){const r=prompt('Reason for rejection:');if(r===null)return;if(!r.trim())return showToast('Reason is required','error');note='Rejected · '+r.trim();}
   if(k==='acc'){const sm=stockMap();const b=o.lines.find(l=>(sm[stockKey(o.storeId,l.itemId)]||0)<l.qty);
-    if(b)return showToast('Cannot accept — '+o.storeName+' has only '+(sm[stockKey(o.storeId,b.itemId)]||0)+' of '+b.label,'error');
-    note+=' · Transfer from '+o.storeName;}
+    if(b)return showToast('Cannot accept — '+o.storeName+' has only '+(sm[stockKey(o.storeId,b.itemId)]||0)+' of '+b.label,'error');}
   const toSide=k!=='can';
   trPush({id:tsId(Date.now()),type:'in',date:trToday(),
     storeId:toSide?o.partyId:o.storeId,storeName:toSide?o.party:o.storeName,partyType:k==='acc'?'Transfer':k==='rej'?'Transit Reject':'Transit Cancel',partyId:o.id,party:toSide?o.storeName:o.party,note,lines:o.lines.map(l=>({...l}))});
@@ -1868,7 +1893,7 @@ function openTransfer(){
   $('f-store').innerHTML=from.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
   $('f-store').title=$('f-store').ariaLabel='From store';
   $('f-plbl').className='ti fic ti-building-warehouse';$('f-plbl').title='To store';
-  $('f-pcb').innerHTML='<select id="f-to" title="To store" aria-label="To store" style="width:100%;background:transparent;border:0;color:inherit;font:inherit;outline:0"></select>';
+  $('f-pcb').innerHTML='<select id="f-to" title="To store" aria-label="To store"></select>';
   trFillTo();
   $('f-store').onchange=()=>{trFillTo();renderLines();showDD();};
   $('f-date').value=trToday();$('f-today').checked=true;syncToday();
@@ -1890,7 +1915,7 @@ function saveTransfer(){
     if(l.qty>av)return showToast('Not available — '+l.label+': stock '+(sm[k]||0)+', '+(rv[k]||0)+' already pending in transfer. Available: '+Math.max(0,av),'error');}
   const fs=stores.find(x=>x.id===f),ts=stores.find(x=>x.id===t),nt=$('f-note').value.trim();
   trPush({id:tsId(Date.now()),type:'in',date,storeId:fs.id,storeName:fs.name,partyType:'Transit',partyId:ts.id,party:ts.name,
-    note:sigOf('Sent')+(nt?' · '+nt:''),lines:draft.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}))});
+    note:'Sent'+(nt?' · '+nt:''),lines:draft.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}))});
   closeForm();showToast('Transfer sent — waiting for '+ts.name+' to accept','success');
 }
 function trPerm(o,st){const a=access(),me=String(a.u.email||'').toLowerCase(),mine=me&&senderOf(o).toLowerCase()===me;
