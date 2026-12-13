@@ -331,7 +331,7 @@ tr.blink-row>td:first-child{box-shadow:inset 2px 0 0 var(--accent);}
 }
 
 /* ═══ MODULE-SPECIFIC ADDITIONS (Master Setup) ═══ */
-.tabs-fixed.four{width:290px;flex-shrink:0;}
+.tabs-fixed.four{width:330px;flex-shrink:0;}
 .tabs-fixed.four .tab-btn.active span{max-width:150px;}
 @media(max-width:700px){   /* keep the active label visible on phones, inactive stays icon-only */
   .tabs-fixed.four{width:auto;}
@@ -835,7 +835,10 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
         <button class="hs-x" type="button" data-sclr="stock" title="Clear"><i class="ti ti-x"></i></button></div></div><button class="ib flt" id="stock-low" type="button" title="Show only low stock (below the minimum)"><i class="ti ti-alert-triangle"></i></button></div>
   <div class="vb-grp" id="vb-min"><div class="hs" id="min-sdw"><button class="ib" type="button" data-srch="min" title="Search" aria-label="Search" aria-haspopup="true"><i class="ti ti-search"></i></button>
         <div class="hs-pop"><i class="ti ti-search"></i><input class="hs-in" id="min-search" data-sin="min" type="text" placeholder="Search store, item, domain…" autocomplete="off" enterkeyhint="search"/>
-        <button class="hs-x" type="button" data-sclr="min" title="Clear"><i class="ti ti-x"></i></button></div></div><button class="btn btn-primary btn-sm" type="button" data-add="min" title="Add Item"><i class="ti ti-plus"></i><span class="lbl">Add Item</span></button></div>
+        <button class="hs-x" type="button" data-sclr="min" title="Clear"><i class="ti ti-x"></i></button></div></div></div>
+  <div class="vb-grp" id="vb-tr"><div class="hs" id="tr-sdw"><button class="ib" type="button" data-srch="tr" title="Search" aria-label="Search" aria-haspopup="true"><i class="ti ti-search"></i></button>
+        <div class="hs-pop"><i class="ti ti-search"></i><input class="hs-in" id="tr-search" data-sin="tr" type="text" placeholder="Search order no, store, item…" autocomplete="off" enterkeyhint="search"/>
+        <button class="hs-x" type="button" data-sclr="tr" title="Clear"><i class="ti ti-x"></i></button></div></div></div>
   <button class="ib cache-ind warn" id="cache-ind" type="button" title="Loading…"><i class="ti ti-database"></i></button>
   <button class="ib sync-ind" id="sync-ind" type="button" style="display:none"><i class="ti ti-cloud-upload"></i><span class="ping"></span><b class="sync-n">0</b></button>
   <span id="ldg" class="sr-only"></span>
@@ -888,9 +891,10 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   <div class="tab-panel" id="tab-min" style="display:none;flex-direction:column;gap:10px;flex:1;min-height:0;">
     <div class="main-split">
       <div class="doc-center">
-        <div class="doc-center-header">
+        <div class="doc-center-header" style="flex-wrap:wrap;gap:8px">
           <h3><i class="ti ti-alert-triangle"></i>Minimum Stock Levels <span class="badge purple" id="min-count">0</span></h3>
           <span class="hist-tip"><i class="ti ti-info-circle"></i>Item-wise minimum quantity to keep in store — the low-stock threshold</span>
+          <button class="btn btn-primary btn-sm" type="button" data-add="min" style="margin-left:auto" title="Add Item"><i class="ti ti-plus"></i><span class="lbl">Add Item</span></button>
         </div>
         <div class="doc-center-body" id="min-body"></div>
       </div>
@@ -1842,7 +1846,7 @@ let trFilter='pending';
 const TRST={acc:'accepted',rej:'rejected',can:'cancelled'};
 function renderTr(){
   const res=trState();
-  const all=orders.filter(o=>trKind(o)==='req'&&(canSee(o.storeId)||canSee(o.partyId))).map(o=>({o,r:res.get(o.id),st:res.has(o.id)?TRST[res.get(o.id).k]:'pending'}));
+  const all=orders.filter(o=>trKind(o)==='req'&&(canSee(o.storeId)||canSee(o.partyId))&&match(S.tr,[o.no,o.storeName,o.party,o.lines.map(l=>l.label).join(' ')].join(' '))).map(o=>({o,r:res.get(o.id),st:res.has(o.id)?TRST[res.get(o.id).k]:'pending'}));
   const cnt=k=>all.filter(x=>k==='all'||x.st===k).length;
   $('tr-count').textContent=cnt('pending');
   $('tr-pills').innerHTML=['pending','accepted','rejected','cancelled','all'].map(k=>`<button type="button" class="chip${trFilter===k?' on':''}" data-trf="${k}">${k[0].toUpperCase()+k.slice(1)} (${cnt(k)})</button>`).join('');
@@ -1861,21 +1865,44 @@ function renderTr(){
       <td class="t-act">${pm.act?`<button class="btn in btn-sm" type="button" data-tra="acc" data-id="${esc(o.id)}">Accept</button><button class="btn out btn-sm" type="button" data-tra="rej" data-id="${esc(o.id)}">Reject</button>`:''}${pm.can?`<button class="btn btn-sm" type="button" data-tra="can" data-id="${esc(o.id)}">Cancel</button>`:''}</td></tr>`;}).join('')+'</tbody></table>';
 }
 function trPush(order){order.by=String(getUser().email||'');PENDO.push({kind:'add',order});savePO();rebuildOrders();render();flushOrders();}
-function trAct(k,id){
-  const o=orders.find(x=>x.id===id&&trKind(x)==='req');if(!o)return;
-  if(trState().has(id))return showToast('This transfer already has a result','error');
-  const a=access(),mine=senderOf(o).toLowerCase()===String(a.u.email||'').toLowerCase()&&a.u.email;
+let trBusy=false;
+const trDone=r=>'Already '+TRST[r.k]+(r.o.by?' by '+r.o.by:'')+(r.o.ts?' · '+r.o.ts:'')+' — nothing changed';
+async function trAct(k,id){
+  if(trBusy)return;
+  let o=orders.find(x=>x.id===id&&trKind(x)==='req');if(!o)return;
+  const a=access(),me=String(a.u.email||'').toLowerCase(),mine=me&&senderOf(o).toLowerCase()===me;
   if(k==='can'?!(a.all||canSee(o.storeId)):!(a.all||(canSee(o.partyId)&&!mine)))return showToast('You cannot '+(k==='can'?'cancel':k==='acc'?'accept':'reject')+' this transfer','error');
-  let note=k==='acc'?'Received':k==='rej'?'Rejected':'Cancelled';
-  if(k==='rej'){const r=prompt('Reason for rejection:');if(r===null)return;if(!r.trim())return showToast('Reason is required','error');note='Rejected · '+r.trim();}
-  if(k==='acc'){const sm=stockMap();const b=o.lines.find(l=>(sm[stockKey(o.storeId,l.itemId)]||0)<l.qty);
-    if(b)return showToast('Cannot accept — '+o.storeName+' has only '+(sm[stockKey(o.storeId,b.itemId)]||0)+' of '+b.label,'error');}
-  const toSide=k!=='can';
-  trPush({id:tsId(Date.now()),type:'in',date:trToday(),
-    storeId:toSide?o.partyId:o.storeId,storeName:toSide?o.party:o.storeName,partyType:k==='acc'?'Transfer':k==='rej'?'Transit Reject':'Transit Cancel',partyId:o.id,party:toSide?o.storeName:o.party,note,lines:o.lines.map(l=>({...l}))});
-  showToast(k==='acc'?'Accepted — stock updated':k==='rej'?'Rejected — no stock change':'Cancelled','success');
+  trBusy=true;
+  try{
+    /* 1 · pull the newest data from the server — another user may have answered already */
+    showToast('Checking the latest data…');
+    const ok=await loadOrders(true);
+    if(ok===false)return showToast('Cannot check the latest data — check the connection and try again','error');
+    o=orders.find(x=>x.id===id&&trKind(x)==='req');if(!o){render();return;}
+    const r0=trState().get(id);
+    if(r0){render();return showToast(trDone(r0),'error');}
+    /* 2 · reason / stock */
+    let note=k==='acc'?'Received':k==='rej'?'Rejected':'Cancelled';
+    if(k==='rej'){const r=prompt('Reason for rejection:');if(r===null)return;if(!r.trim())return showToast('Reason is required','error');note='Rejected · '+r.trim();}
+    if(k==='acc'){const sm=stockMap();const b=o.lines.find(l=>(sm[stockKey(o.storeId,l.itemId)]||0)<l.qty);
+      if(b)return showToast('Cannot accept — '+o.storeName+' has only '+(sm[stockKey(o.storeId,b.itemId)]||0)+' of '+b.label,'error');}
+    /* 3 · write the result */
+    const toSide=k!=='can',pt=k==='acc'?'Transfer':k==='rej'?'Transit Reject':'Transit Cancel';
+    const order={id:tsId(Date.now()),type:'in',date:trToday(),storeId:toSide?o.partyId:o.storeId,storeName:toSide?o.party:o.storeName,partyType:pt,partyId:o.id,party:toSide?o.storeName:o.party,note,lines:o.lines.map(l=>({...l}))};
+    trPush(order);
+    showToast(k==='acc'?'Received — stock updated':k==='rej'?'Rejected — no stock change':'Cancelled','success');
+    /* 4 · after it is saved, make sure nobody else got in first at the same moment — if so, remove our duplicate */
+    await flushOrders();
+    if(PENDO.some(p=>p.order&&p.order.id===order.id))return;           // still offline: re-checked by the next accept / refresh
+    await loadOrders(true);
+    const r1=trState().get(id);
+    if(r1&&String(r1.o.by||'').toLowerCase()!==me){
+      const dup=orders.find(x=>x!==r1.o&&x.partyId===id&&trKind(x)&&trKind(x)!=='req'&&String(x.by||'').toLowerCase()===me&&x.partyType===pt);
+      if(dup){try{await post('deleteOrder',{ids:[dup.id]});}catch(e){}await loadOrders(true);}
+      render();showToast(trDone(r1),'error');
+    }
+  }finally{trBusy=false;}
 }
-
 /* New Transfer uses the SAME order window (#ov) as Incoming / Outgoing: From store · To store · date · note · item picker · numbers */
 function trFillTo(){const f=$('f-store').value,to=$('f-to'),cur=to.value;
   to.innerHTML=stores.filter(x=>x.id!==f).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
