@@ -1114,11 +1114,14 @@ AP2Api.onSession(()=>{flushOrders();loadOrders();setTimeout(()=>msRefresh(),0);}
 
 /* ═══ STOCK = incoming − outgoing, per store + item (the order being edited is left out) ═══ */
 const stockKey=(s,i)=>s+'|'+i;
+function trKind(o){if(o.type!=='in')return '';const p=String(o.partyType||'');return p==='Transit'?'req':p==='Transit Reject'?'rej':p==='Transit Cancel'?'can':p==='Transfer'?'acc':'';}
+const trHidden=o=>{const k=trKind(o);return k==='req'||k==='rej'||k==='can';};
 function stockMap(excludeId){const m={},res=trState(),add=(a,b,q)=>{const k=stockKey(a,b);m[k]=(m[k]||0)+q;};
-  orders.forEach(o=>{if(o.id===excludeId)return;
-    if(o.type==='in'){if(o.partyType==='Transfer'){const r=res.get(o.partyId);if(!r||r.o!==o)return;}o.lines.forEach(l=>add(o.storeId,l.itemId,l.qty));}
-    else if(o.type==='out')o.lines.forEach(l=>add(o.storeId,l.itemId,-l.qty));
-    else if(o.type==='transit'){const r=res.get(o.id);if(r&&r.k==='acc')o.lines.forEach(l=>add(o.storeId,l.itemId,-l.qty));}});
+  orders.forEach(o=>{if(o.id===excludeId)return;const k0=trKind(o);
+    if(k0==='req'){const r=res.get(o.id);if(r&&r.k==='acc')o.lines.forEach(l=>add(o.storeId,l.itemId,-l.qty));return;}
+    if(k0==='rej'||k0==='can')return;
+    if(o.type==='in'){if(k0==='acc'){const r=res.get(o.partyId);if(!r||r.o!==o)return;}o.lines.forEach(l=>add(o.storeId,l.itemId,l.qty));}
+    else if(o.type==='out')o.lines.forEach(l=>add(o.storeId,l.itemId,-l.qty));});
   return m;}
 
 
@@ -1140,7 +1143,7 @@ function stockRows(){
 }
 function render(){
   $('out-count').textContent=orders.filter(o=>o.type==='out').length;
-  $('in-count').textContent=orders.filter(o=>o.type==='in').length;
+  $('in-count').textContent=orders.filter(o=>o.type==='in'&&!trHidden(o)).length;
   $('stock-count').textContent=stockRows().length;
   $('min-count').textContent=msRows.length;
   if(tab==='out'||tab==='in')renderOrders(tab);else if(tab==='tr')renderTr();else if(tab==='stock')renderStock();else msRender();
@@ -1149,13 +1152,13 @@ function render(){
 /* Outgoing / Incoming report */
 function renderOrders(t){
   const out=t==='out',q=S[t];
-  const list=orders.filter(o=>o.type===t&&canSee(o.storeId)&&match(q,[o.no,o.storeName,o.party,o.partyType,o.note,o.lines.map(l=>l.label).join(' ')].join(' ')));
+  const list=orders.filter(o=>o.type===t&&!trHidden(o)&&canSee(o.storeId)&&match(q,[o.no,o.storeName,o.party,o.partyType,o.note,o.lines.map(l=>l.label).join(' ')].join(' ')));
   $(t+'-body').innerHTML=list.length?`<table class="log-table"><thead><tr><th>Order No</th><th>Date</th><th>Store</th><th>${out?'Name':'Supplier'}</th><th class="n">Items</th><th class="n">Total qty</th><th></th></tr></thead><tbody>${list.map(o=>{const pd=o.pending?' disabled':'';return `
     <tr data-oid="${esc(o.id)}"${o.id===oid?' class="sel"':''}><td class="mono">${esc(o.no)}${o.pending?' <span class="badge out"><i class="ti ti-loader-2 spinner"></i> Syncing…</span>':''}</td><td>${esc(o.date)}</td><td>${esc(o.storeName)}</td>
-    <td>${esc(o.party)}${out&&o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''}${(p=>p&&p.ok?`<div class="dim" style="font-size:11.5px">${[p.mr&&'MR No: '+esc(p.mr),p.p&&'Patient: '+esc(p.p),p.d&&'Doctor: '+esc(p.d),p.h&&'Hospital: '+esc(p.h),p.o&&'Other: '+esc(p.o)].filter(Boolean).join(' · ')}</div>`:o.note?`<div class="dim" style="font-size:11.5px">${esc(o.note)}</div>`:'')(out?noteParse(o.note):null)}</td>
+    <td>${esc(o.party)}${trKind(o)==='acc'?' <span class="badge in">Transfer</span>':''}${out&&o.partyType?` <span class="dim" style="font-size:11px">· ${esc(o.partyType)}</span>`:''}${(p=>p&&p.ok?`<div class="dim" style="font-size:11.5px">${[p.mr&&'MR No: '+esc(p.mr),p.p&&'Patient: '+esc(p.p),p.d&&'Doctor: '+esc(p.d),p.h&&'Hospital: '+esc(p.h),p.o&&'Other: '+esc(p.o)].filter(Boolean).join(' · ')}</div>`:o.note?`<div class="dim" style="font-size:11.5px">${esc(o.note)}</div>`:'')(out?noteParse(o.note):null)}</td>
     <td class="n">${o.lines.length}</td>
     <td class="n">${o.lines.reduce((a,l)=>a+l.qty,0)}</td>
-    <td class="acts"><span class="act-btns"><button class="ib sm"${pd} title="Edit / add items" onclick="openForm(null,'${esc(o.id)}')"><i class="ti ti-pencil"></i></button>
+    <td class="acts"><span class="act-btns"${trKind(o)==='acc'?' style="display:none"':''}><button class="ib sm"${pd} title="Edit / add items" onclick="openForm(null,'${esc(o.id)}')"><i class="ti ti-pencil"></i></button>
       <button class="ib sm dng"${pd} id="del-${esc(o.id)}" title="Delete" onclick="delOrder('${esc(o.id)}')"><i class="ti ti-trash"></i></button></span></td></tr>`;}).join('')}</tbody></table>`
     :`<div class="empty">${ordersLoaded?(orders.some(o=>o.type===t)?'No match.':'No '+(out?'outgoing':'incoming')+' orders yet — use <b>New Order</b>.'):'Loading orders…'}</div>`;
 }
@@ -1217,7 +1220,7 @@ const odInfo=(rows,extra)=>'<div class="od-tgr"><button type="button" class="od-
 function odTog(){odOpen=!odOpen;const i=$('od-info'),b=$('od-tg');if(i)i.hidden=!odOpen;if(b){b.classList.toggle('on',odOpen);b.setAttribute('aria-expanded',odOpen);}}
 const fmtO=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?(+m[3])+' '+MON[+m[2]-1]+' '+m[1]:(s||'—');};
 function fillO(o){
-  if(o.type==='transit'){
+  if(trKind(o)==='req'){
     const r=trState().get(o.id),st=r?TRST[r.k]:'pending',pm=trPerm(o,st),sm=stockMap(),rv=reserved(),c=(k,v)=>`<tr><th>${k}</th><td>${v}</td></tr>`,tot=o.lines.reduce((a,l)=>a+l.qty,0);
     $('od-ico').className='ti ti-arrows-exchange';{const tt=$('od-ico').parentNode;tt.classList.remove('out','in');}
     $('od-title').textContent='Transfer '+o.no+' · '+st;
@@ -1246,7 +1249,7 @@ function fillO(o){
     +`</tbody><tfoot><tr><td></td><td colspan="2">Total · ${o.lines.length} item${o.lines.length>1?'s':''}</td><td class="n">${tot}</td></tr></tfoot></table></div>`;
 }
 function markSel(){document.querySelectorAll('tr[data-oid]').forEach(r=>r.classList.toggle('sel',r.dataset.oid===oid));}
-function viewO(id){const o=orders.find(x=>x.id===id);if(!o)return;if(oid!==id)odOpen=false;oid=id;fillO(o);mountPanel('od',o.type==='transit'?'tr':o.type);markSel();}
+function viewO(id){const o=orders.find(x=>x.id===id);if(!o)return;if(oid!==id)odOpen=false;oid=id;fillO(o);mountPanel('od',trKind(o)==='req'?'tr':o.type);markSel();}
 function closeO(){$('od').classList.remove('open');oid=null;markSel();}
 function syncO(){const o=orders.find(x=>x.id===oid);if(o)fillO(o);else closeO();}
 ['out','in'].forEach(k=>$(k+'-body').addEventListener('click',e=>{
@@ -1798,14 +1801,15 @@ function access(){const u=getUser(),r=String(u.role||''),i=r.indexOf('|'),pos=(i
 const canSee=sid=>{const a=access();return a.all||a.ids.has(sid);};
 
 /* ═══ TRANSFERS — append-only.  transit = request (never changes) · result rows are linked by Party ID:
-   accepted → "in" (Party Type Transfer) on the receiving store · rejected → transit-reject · cancelled → transit-cancel.  First result wins. ═══ */
+   Only Types in/out are used (the server accepts nothing else) and the Order No prefix is never read — records are told apart by Party Type:
+   Transit = request · Transfer = accepted (real incoming) · Transit Reject · Transit Cancel.  First result wins. ═══ */
 function trState(){const res=new Map();
   orders.slice().sort((a,b)=>a.id.localeCompare(b.id)).forEach(o=>{
-    const k=o.type==='in'&&o.partyType==='Transfer'?'acc':o.type==='transit-reject'?'rej':o.type==='transit-cancel'?'can':'';
+    const k0=trKind(o),k=(k0==='acc'||k0==='rej'||k0==='can')?k0:'';
     if(k&&o.partyId&&!res.has(o.partyId))res.set(o.partyId,{k,o});});
   return res;}
 function reserved(){const m={},res=trState();
-  orders.forEach(o=>{if(o.type==='transit'&&!res.has(o.id))o.lines.forEach(l=>{const k=stockKey(o.storeId,l.itemId);m[k]=(m[k]||0)+l.qty;});});
+  orders.forEach(o=>{if(trKind(o)==='req'&&!res.has(o.id))o.lines.forEach(l=>{const k=stockKey(o.storeId,l.itemId);m[k]=(m[k]||0)+l.qty;});});
   return m;}
 const trToday=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());};
 const trStamp=()=>{const d=new Date();return trToday()+' '+p2(d.getHours())+':'+p2(d.getMinutes());};
@@ -1815,7 +1819,7 @@ let trFilter='pending';
 const TRST={acc:'accepted',rej:'rejected',can:'cancelled'};
 function renderTr(){
   const a=access(),res=trState(),me=String(a.u.email||'').toLowerCase();
-  const all=orders.filter(o=>o.type==='transit'&&(canSee(o.storeId)||canSee(o.partyId))).map(o=>({o,r:res.get(o.id),st:res.has(o.id)?TRST[res.get(o.id).k]:'pending'}));
+  const all=orders.filter(o=>trKind(o)==='req'&&(canSee(o.storeId)||canSee(o.partyId))).map(o=>({o,r:res.get(o.id),st:res.has(o.id)?TRST[res.get(o.id).k]:'pending'}));
   const cnt=k=>all.filter(x=>k==='all'||x.st===k).length;
   $('tr-count').textContent=cnt('pending');
   $('tr-pills').innerHTML=['pending','accepted','rejected','cancelled','all'].map(k=>`<button type="button" class="chip${trFilter===k?' on':''}" data-trf="${k}">${k[0].toUpperCase()+k.slice(1)} (${cnt(k)})</button>`).join('');
@@ -1832,7 +1836,7 @@ function renderTr(){
 }
 function trPush(order){PENDO.push({kind:'add',order});savePO();rebuildOrders();render();flushOrders();}
 function trAct(k,id){
-  const o=orders.find(x=>x.id===id&&x.type==='transit');if(!o)return;
+  const o=orders.find(x=>x.id===id&&trKind(x)==='req');if(!o)return;
   if(trState().has(id))return showToast('This transfer already has a result','error');
   const a=access(),mine=senderOf(o).toLowerCase()===String(a.u.email||'').toLowerCase()&&a.u.email;
   if(k==='can'?!(a.all||canSee(o.storeId)):!(a.all||(canSee(o.partyId)&&!mine)))return showToast('You cannot '+(k==='can'?'cancel':k==='acc'?'accept':'reject')+' this transfer','error');
@@ -1842,8 +1846,8 @@ function trAct(k,id){
     if(b)return showToast('Cannot accept — '+o.storeName+' has only '+(sm[stockKey(o.storeId,b.itemId)]||0)+' of '+b.label,'error');
     note+=' · Transfer from '+o.storeName;}
   const toSide=k!=='can';
-  trPush({id:tsId(Date.now()),type:k==='acc'?'in':k==='rej'?'transit-reject':'transit-cancel',date:trToday(),
-    storeId:toSide?o.partyId:o.storeId,storeName:toSide?o.party:o.storeName,partyType:'Transfer',partyId:o.id,party:toSide?o.storeName:o.party,note,lines:o.lines.map(l=>({...l}))});
+  trPush({id:tsId(Date.now()),type:'in',date:trToday(),
+    storeId:toSide?o.partyId:o.storeId,storeName:toSide?o.party:o.storeName,partyType:k==='acc'?'Transfer':k==='rej'?'Transit Reject':'Transit Cancel',partyId:o.id,party:toSide?o.storeName:o.party,note,lines:o.lines.map(l=>({...l}))});
   showToast(k==='acc'?'Accepted — stock updated':k==='rej'?'Rejected — no stock change':'Cancelled','success');
 }
 
@@ -1885,7 +1889,7 @@ function saveTransfer(){
   for(const l of draft.lines){const k=stockKey(f,l.itemId),av=(sm[k]||0)-(rv[k]||0);
     if(l.qty>av)return showToast('Not available — '+l.label+': stock '+(sm[k]||0)+', '+(rv[k]||0)+' already pending in transfer. Available: '+Math.max(0,av),'error');}
   const fs=stores.find(x=>x.id===f),ts=stores.find(x=>x.id===t),nt=$('f-note').value.trim();
-  trPush({id:tsId(Date.now()),type:'transit',date,storeId:fs.id,storeName:fs.name,partyType:'Transfer',partyId:ts.id,party:ts.name,
+  trPush({id:tsId(Date.now()),type:'in',date,storeId:fs.id,storeName:fs.name,partyType:'Transit',partyId:ts.id,party:ts.name,
     note:sigOf('Sent')+(nt?' · '+nt:''),lines:draft.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}))});
   closeForm();showToast('Transfer sent — waiting for '+ts.name+' to accept','success');
 }
