@@ -793,6 +793,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .od-tbl .log-table th{position:static;cursor:default}
 .od-tbl .log-table th:hover{color:var(--text3)}
 .od-tbl tfoot td{font-weight:700;background:var(--bg3);border-bottom:0}
+#ov.tr .ln{grid-template-columns:minmax(0,1fr) 150px 100px auto}
+#ov.tr .opt small{font-size:11px}
 </style>
 </head>
 <body>
@@ -1199,7 +1201,7 @@ document.addEventListener('click',e=>{
   if(c){const k=c.dataset.sclr;S[k]='';$(k+'-search').value='';$(k+'-sdw').classList.remove('has-val');render();}
   const a=e.target.closest('[data-add]');
   if(a){if(a.dataset.add==='min')msOpen(null);else openForm(a.dataset.add);}
-  if(e.target.closest('[data-trnew]'))trOpen();
+  if(e.target.closest('[data-trnew]'))openTransfer();
   const tf=e.target.closest('[data-trf]');if(tf){trFilter=tf.dataset.trf;renderTr();}
   const ta=e.target.closest('[data-tra]');if(ta)trAct(ta.dataset.tra,ta.dataset.id);
   if(e.target.closest('#stock-low')){lowOnly=!lowOnly;render();}
@@ -1215,6 +1217,17 @@ const odInfo=(rows,extra)=>'<div class="od-tgr"><button type="button" class="od-
 function odTog(){odOpen=!odOpen;const i=$('od-info'),b=$('od-tg');if(i)i.hidden=!odOpen;if(b){b.classList.toggle('on',odOpen);b.setAttribute('aria-expanded',odOpen);}}
 const fmtO=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?(+m[3])+' '+MON[+m[2]-1]+' '+m[1]:(s||'—');};
 function fillO(o){
+  if(o.type==='transit'){
+    const r=trState().get(o.id),st=r?TRST[r.k]:'pending',pm=trPerm(o,st),sm=stockMap(),rv=reserved(),c=(k,v)=>`<tr><th>${k}</th><td>${v}</td></tr>`,tot=o.lines.reduce((a,l)=>a+l.qty,0);
+    $('od-ico').className='ti ti-arrows-exchange';{const tt=$('od-ico').parentNode;tt.classList.remove('out','in');}
+    $('od-title').textContent='Transfer '+o.no+' · '+st;
+    $('od-body').innerHTML=odInfo(c('Order No',esc(o.no)+(o.pending?' <span class="badge out"><i class="ti ti-loader-2 spinner"></i> Syncing…</span>':''))+c('Date',esc(fmtO(o.date)))+c('From store',esc(o.storeName))+c('To store',esc(o.party))
+      +c('Status','<span class="badge '+({pending:'amber',accepted:'in',rejected:'red',cancelled:'out'}[st])+'">'+st+'</span>')+c('Sent',esc(o.note),1)+(r?c('Result',esc(r.o.note),1):''))
+      +'<div class="od-tbl"><table class="log-table"><thead><tr><th>#</th><th>Item</th><th>Medical Domain</th><th class="n">Qty</th><th class="n">Sender stock</th></tr></thead><tbody>'
+      +o.lines.map((l,i)=>`<tr><td class="num">${i+1}</td><td class="cell-item"><b>${esc(l.label)}</b></td><td class="ms-dm">${esc(l.domain)}</td><td class="n">${l.qty}</td><td class="n dim">${sm[stockKey(o.storeId,l.itemId)]||0}${st==='pending'?' · Rsv '+(rv[stockKey(o.storeId,l.itemId)]||0):''}</td></tr>`).join('')
+      +`</tbody><tfoot><tr><td></td><td colspan="2">Total · ${o.lines.length} item${o.lines.length>1?'s':''}</td><td class="n">${tot}</td><td></td></tr></tfoot></table></div>`
+      +((pm.act||pm.can)?`<div style="display:flex;gap:8px;padding:12px">${pm.act?`<button class="btn in btn-sm" type="button" data-tra="acc" data-id="${esc(o.id)}">Accept</button><button class="btn out btn-sm" type="button" data-tra="rej" data-id="${esc(o.id)}">Reject</button>`:''}${pm.can?`<button class="btn btn-sm" type="button" data-tra="can" data-id="${esc(o.id)}">Cancel</button>`:''}</div>`:'');
+    return;}
   const out=o.type==='out',tot=o.lines.reduce((a,l)=>a+l.qty,0);
   $('od-ico').className='ti '+(out?'ti-arrow-up-right':'ti-arrow-down-left');
   const tt=$('od-ico').parentNode;tt.classList.toggle('out',out);tt.classList.toggle('in',!out);
@@ -1233,7 +1246,7 @@ function fillO(o){
     +`</tbody><tfoot><tr><td></td><td colspan="2">Total · ${o.lines.length} item${o.lines.length>1?'s':''}</td><td class="n">${tot}</td></tr></tfoot></table></div>`;
 }
 function markSel(){document.querySelectorAll('tr[data-oid]').forEach(r=>r.classList.toggle('sel',r.dataset.oid===oid));}
-function viewO(id){const o=orders.find(x=>x.id===id);if(!o)return;if(oid!==id)odOpen=false;oid=id;fillO(o);mountPanel('od',o.type);markSel();}
+function viewO(id){const o=orders.find(x=>x.id===id);if(!o)return;if(oid!==id)odOpen=false;oid=id;fillO(o);mountPanel('od',o.type==='transit'?'tr':o.type);markSel();}
 function closeO(){$('od').classList.remove('open');oid=null;markSel();}
 function syncO(){const o=orders.find(x=>x.id===oid);if(o)fillO(o);else closeO();}
 ['out','in'].forEach(k=>$(k+'-body').addEventListener('click',e=>{
@@ -1247,7 +1260,7 @@ function mountPanel(id,type){
   void el.offsetWidth;el.classList.add('open');
 }
 /* the order form is ONE panel that slides in from the right inside the tab that opened it */
-function mountOv(){mountPanel('ov',formType);}
+function mountOv(){$('ov').classList.toggle('tr',formType==='tr');mountPanel('ov',formType);}
 
 /* ═══════════════════════════════════════════════════════
  *  MINIMUM STOCK LEVELS — item-wise threshold (sheet "Min Stock")
@@ -1582,7 +1595,7 @@ function drawPartyBlock(){
 function refreshOpenForm(changed){
   if(!draft)return;
   const sel=$('f-store'),cur=sel.value,have=[...sel.options].map(o=>({id:o.value,name:o.textContent}));
-  const merged=stores.slice();have.forEach(h=>{if(!merged.some(x=>x.id===h.id)&&h.id===cur)merged.push({id:h.id,name:h.name});});
+  const merged=stores.filter(x=>canSee(x.id));have.forEach(h=>{if(!merged.some(x=>x.id===h.id)&&h.id===cur)merged.push({id:h.id,name:h.name});});
   if(merged.map(x=>x.id).join('|')!==have.map(x=>x.id).join('|')){
     sel.innerHTML=merged.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
     sel.value=merged.some(x=>x.id===cur)?cur:(merged[0]||{}).id;
@@ -1636,7 +1649,8 @@ function showDD(){
   buildFilters();
   const dd=$('dd'),keep=dd.scrollTop,q=$('f-search').value,fd=norm($('f-dom').value),rn=rxFor($('f-itm').value),rs=rxFor($('f-src').value);
   const res=items.filter(i=>(!fd||norm(i.domain)===fd)&&(!rn||rn.test(i.label))&&(!rs||rs.test(i.label))&&match(q,i.domain+' '+i.label)&&!draft.lines.some(l=>l.itemId===i.id));
-  dd.innerHTML=res.length?res.map(i=>`<div class="opt" data-id="${esc(i.id)}"><input type="checkbox" tabindex="-1" ${picked.has(i.id)?'checked':''}/><span><span class="dim">${esc(i.domain)} ·</span> ${esc(i.label)}</span></div>`).join('')
+  const nm=formType==='tr'?(()=>{const sm=stockMap(),rv=reserved(),st=$('f-store').value;return id=>{const k=stockKey(st,id),a=sm[k]||0,r=rv[k]||0;return '<small class="dim" style="margin-left:auto;white-space:nowrap">Stock '+a+(r?' · Rsv '+r:'')+' · Avl '+Math.max(0,a-r)+'</small>';};})():()=>'';
+  dd.innerHTML=res.length?res.map(i=>`<div class="opt" data-id="${esc(i.id)}"><input type="checkbox" tabindex="-1" ${picked.has(i.id)?'checked':''}/><span><span class="dim">${esc(i.domain)} ·</span> ${esc(i.label)}</span>${nm(i.id)}</div>`).join('')
     :'<div class="di mute">No matching items</div>';
   setMode('pick');updPick();dd.scrollTop=keep;
 }
@@ -1659,13 +1673,13 @@ const isRec=o=>!!o&&/^(returned|claim\s*\/\s*damaged)$/i.test(String(o.note||'')
 const retLabel=()=>formType==='out'?'Returned':'Claim / Damaged';
 function renderLines(){
   if(!draft)return;
-  const ed=!!draft.id,sm=stockMap(draft.id),sa=ed?stockMap():sm,store=$('f-store').value,canRet=ed&&!isRec(draft.src);
+  const ed=!!draft.id,sm=stockMap(draft.id),sa=ed?stockMap():sm,rv=reserved(),store=$('f-store').value,canRet=ed&&!isRec(draft.src);
   const tag=l=>l.mode==='ret'?'<span class="badge in">'+retLabel()+'</span>':'';
   $('lines').innerHTML=draft.lines.length?(ed&&canRet?'<div class="lnhint"><i class="ti ti-info-circle"></i>Change quantities, add or remove items — or tap <i class="ti ti-arrow-back-up"></i> to record '+(formType==='out'?'a return':'a claim / damaged')+'.</div>':'')
-    +`<div class="ln hd"><span>Item</span><span style="text-align:right">In stock</span><span>Qty</span><span></span></div>`
+    +`<div class="ln hd"><span>Item</span><span style="text-align:right">${formType==='tr'?'Stock · Rsv · Avl':'In stock'}</span><span>Qty</span><span></span></div>`
     +draft.lines.map((l,n)=>`<div class="ln">
       <div class="it"><b>${esc(l.label)}</b><small>${esc(l.domain)}</small>${tag(l)}</div>
-      <div class="stk"><span class="sl">In stock</span>${((formType==='in'&&ed)?sa:sm)[stockKey(store,l.itemId)]||0}</div>
+      <div class="stk"><span class="sl">In stock</span>${formType==='tr'?(()=>{const k=stockKey(store,l.itemId),s0=sm[k]||0,r0=rv[k]||0;return s0+' <small class="dim">· '+r0+' · '+Math.max(0,s0-r0)+'</small>';})():((formType==='in'&&ed)?sa:sm)[stockKey(store,l.itemId)]||0}</div>
       <div class="qc"><input type="text" inputmode="numeric" data-int autocomplete="off" value="${l.qty}" data-n="${n}" aria-label="Quantity" onwheel="this.blur()"/></div>
       <span class="rbs">${ed&&canRet&&l.orig!==undefined?`<button type="button" class="ib rm" data-pe="${n}" title="${l.mode==='ret'?'Cancel '+retLabel().toLowerCase():retLabel()}" aria-label="${retLabel()}"><i class="ti ${l.mode==='ret'?'ti-x':'ti-arrow-back-up'}"></i></button>`:''}${l.mode==='ret'?'':`<button type="button" class="ib rm" data-rm="${n}" title="Remove" aria-label="Remove"><i class="ti ti-x"></i></button>`}</span></div>`).join('')
     :'<div class="ln none">Search above and tick the items to add</div>';
@@ -1694,6 +1708,9 @@ function checkWarn(){
   if(!draft){$('m-sum').textContent='';return;}
   $('m-sum').textContent=draft.lines.length?draft.lines.length+' item'+(draft.lines.length>1?'s':'')+' · '+draft.lines.reduce((a,l)=>a+(l.qty||0),0)+' qty':'';
   $('lines').querySelectorAll('input[data-n]').forEach(i=>i.classList.remove('bad'));
+  if(formType==='tr'){const sm=stockMap(),rv=reserved(),st=$('f-store').value;let n=0;
+    draft.lines.forEach((l,x)=>{const k=stockKey(st,l.itemId);if(l.qty>(sm[k]||0)-(rv[k]||0)){n++;const i=$('lines').querySelector('input[data-n="'+x+'"]');i&&i.classList.add('bad');}});
+    if(n)w.textContent='⚠ Quantity exceeds available stock for '+n+' item'+(n>1?'s':'')+' — cannot send.';return;}
   const ed=!!draft.id,sm=stockMap(draft.id),sa=stockMap(),store=$('f-store').value,k=l=>stockKey(store,l.itemId);
   let bad;
   if(ed)bad=draft.lines.filter(l=>formType==='out'?(l.mode!=='ret'&&l.qty>(sm[k(l)]||0)):(l.mode==='ret'&&l.qty>(sa[k(l)]||0)));
@@ -1738,6 +1755,7 @@ function saveEdit(){
 /* ═══ SAVE / DELETE → Google Sheet ═══ */
 function saveOrder(){
   if(busy||!draft)return;
+  if(formType==='tr')return saveTransfer();
   if(draft.id)return saveEdit();
   const d=draft,out=formType==='out',storeId=$('f-store').value,date=$('f-date').value;
   if(!storeId||!date)return showToast('Store and date are required','error');
@@ -1807,7 +1825,7 @@ function renderTr(){
     const mine=senderOf(o).toLowerCase()===me&&me!=='';
     const canAct=st==='pending'&&(a.all||(canSee(o.partyId)&&!mine)),canCan=st==='pending'&&(a.all||canSee(o.storeId));
     const bc={pending:'amber',accepted:'in',rejected:'red',cancelled:'out'}[st];
-    return `<tr><td class="mono">${esc(o.no)}${o.pending?' <i class="ti ti-loader-2 spinner"></i>':''}</td><td>${esc(o.date)}</td><td>${esc(o.storeName)}</td><td>${esc(o.party)}</td>
+    return `<tr data-oid="${esc(o.id)}"${o.id===oid?' class="sel"':''}><td class="mono">${esc(o.no)}${o.pending?' <i class="ti ti-loader-2 spinner"></i>':''}</td><td>${esc(o.date)}</td><td>${esc(o.storeName)}</td><td>${esc(o.party)}</td>
       <td>${esc(o.lines.map(l=>l.label+' ×'+l.qty).join(', '))}<div class="dim" style="font-size:11px">${esc(o.note)}</div></td><td class="n">${o.lines.reduce((x,l)=>x+l.qty,0)}</td>
       <td><span class="badge ${bc}">${st}</span>${r?`<div class="dim" style="font-size:11px">${esc(r.o.note)}</div>`:''}</td>
       <td style="white-space:nowrap">${canAct?`<button class="btn in btn-sm" type="button" data-tra="acc" data-id="${esc(o.id)}">Accept</button> <button class="btn out btn-sm" type="button" data-tra="rej" data-id="${esc(o.id)}">Reject</button> `:''}${canCan?`<button class="btn btn-sm" type="button" data-tra="can" data-id="${esc(o.id)}">Cancel</button>`:''}</td></tr>`;}).join('')+'</tbody></table>';
@@ -1828,45 +1846,52 @@ function trAct(k,id){
     storeId:toSide?o.partyId:o.storeId,storeName:toSide?o.party:o.storeName,partyType:'Transfer',partyId:o.id,party:toSide?o.storeName:o.party,note,lines:o.lines.map(l=>({...l}))});
   showToast(k==='acc'?'Accepted — stock updated':k==='rej'?'Rejected — no stock change':'Cancelled','success');
 }
-let trLines=[];
-function trOpen(){
-  if(!cache.requireReady('Still loading — please wait'))return;
-  const a=access(),from=stores.filter(s=>a.all||a.ids.has(s.id));
-  if(!from.length)return showToast('No store access for your role','error');
-  trLines=[];document.getElementById('tr-ov')?.remove();
-  const ov=document.createElement('div');ov.id='tr-ov';ov.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';
-  const opt=l=>l.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-  ov.innerHTML=`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-xl);width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px">
-    <h3 style="display:flex;gap:8px;align-items:center"><i class="ti ti-arrows-exchange"></i>New Transfer</h3>
-    <div style="display:flex;gap:8px"><label style="flex:1">From store<select id="tr-from" style="width:100%">${opt(from)}</select></label><label style="flex:1">To store<select id="tr-to" style="width:100%">${opt(stores)}</select></label></div>
-    <label>Add item<input id="tr-item" list="tr-dl" placeholder="Search item…" autocomplete="off" style="width:100%"/></label>
-    <datalist id="tr-dl">${items.map(i=>`<option value="${esc(i.label+' · '+i.domain)}"></option>`).join('')}</datalist>
-    <div id="tr-lines"></div>
-    <label>Note (optional)<input id="tr-note" style="width:100%" autocomplete="off"/></label>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-sm" type="button" id="tr-x">Close</button><button class="btn btn-primary btn-sm" type="button" id="tr-ok">Send transfer</button></div></div>`;
-  document.body.appendChild(ov);
-  const f=ov.querySelector('#tr-from'),t=ov.querySelector('#tr-to');t.value=(stores.find(s=>s.id!==f.value)||{}).id||'';
-  const draw=()=>{const sm=stockMap(),rv=reserved();ov.querySelector('#tr-lines').innerHTML=trLines.map((l,n)=>{const k=stockKey(f.value,l.itemId);
-    return `<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)"><div style="flex:1"><b>${esc(l.label)}</b><small class="dim"> ${esc(l.domain)}</small><div class="dim" style="font-size:11px">Stock ${sm[k]||0} · Reserved ${rv[k]||0}</div></div><input data-q="${n}" value="${l.qty}" inputmode="numeric" style="width:70px"/><button type="button" class="btn btn-sm" data-r="${n}">✕</button></div>`;}).join('');};
-  ov.querySelector('#tr-item').onchange=e=>{const it=items.find(i=>(i.label+' · '+i.domain)===e.target.value);if(!it)return;
-    const ex=trLines.find(l=>l.itemId===it.id);if(ex)ex.qty++;else trLines.push({itemId:it.id,label:it.label,domain:it.domain,qty:1});e.target.value='';draw();};
-  ov.onclick=e=>{const r=e.target.closest('[data-r]');if(r){trLines.splice(+r.dataset.r,1);draw();}if(e.target.id==='tr-x'||e.target===ov)ov.remove();};
-  ov.oninput=e=>{if(e.target.dataset.q!==undefined)trLines[+e.target.dataset.q].qty=Math.floor(+e.target.value.replace(/\D/g,''))||0;};
-  f.onchange=draw;
-  ov.querySelector('#tr-ok').onclick=()=>{
-    if(!f.value||!t.value||f.value===t.value)return showToast('Choose two different stores','error');
-    if(!trLines.length)return showToast('Add at least one item','error');
-    if(trLines.some(l=>!(l.qty>0)))return showToast('Every quantity must be 1 or more','error');
-    const sm=stockMap(),rv=reserved();
-    for(const l of trLines){const k=stockKey(f.value,l.itemId),av=(sm[k]||0)-(rv[k]||0);
-      if(l.qty>av)return showToast('Not available — '+l.label+': stock '+(sm[k]||0)+', '+(rv[k]||0)+' already pending in transfer. Available: '+Math.max(0,av),'error');}
-    const fs=stores.find(s=>s.id===f.value),ts=stores.find(s=>s.id===t.value),nt=ov.querySelector('#tr-note').value.trim();
-    trPush({id:tsId(Date.now()),type:'transit',date:trToday(),storeId:fs.id,storeName:fs.name,partyType:'Transfer',partyId:ts.id,party:ts.name,
-      note:sigOf('Sent')+(nt?' · '+nt:''),lines:trLines.map(l=>({...l}))});
-    ov.remove();showToast('Transfer sent — waiting for '+ts.name+' to accept','success');};
-  draw();
-}
 
+/* New Transfer uses the SAME order window (#ov) as Incoming / Outgoing: From store · To store · date · note · item picker · numbers */
+function trFillTo(){const f=$('f-store').value,to=$('f-to'),cur=to.value;
+  to.innerHTML=stores.filter(x=>x.id!==f).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  if(cur&&cur!==f&&[...to.options].some(o=>o.value===cur))to.value=cur;}
+function openTransfer(){
+  if(!cache.requireReady('Still loading — please wait'))return;
+  const from=stores.filter(x=>canSee(x.id));
+  if(!from.length)return showToast('No store access for your role','error');
+  formType='tr';picked=new Set();pcomb=null;
+  draft={id:null,no:'',ptype:'',ptypeLabel:'',optD:null,optH:null,party:null,lines:[],storeName:''};
+  $('m-ico').className='ti ti-arrows-exchange';$('m-title').textContent='New Transfer';
+  {const tt=$('m-ico').parentNode;tt.classList.remove('out','in');tt.title='New Transfer';}
+  $('m-save').title=$('m-save').ariaLabel='Send transfer';
+  $('f-types').style.display='none';$('f-pw').style.display='none';$('f-od').style.display='none';$('f-oh').style.display='none';
+  $('f-store').innerHTML=from.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  $('f-store').title=$('f-store').ariaLabel='From store';
+  $('f-plbl').className='ti fic ti-building-warehouse';$('f-plbl').title='To store';
+  $('f-pcb').innerHTML='<select id="f-to" title="To store" aria-label="To store" style="width:100%;background:transparent;border:0;color:inherit;font:inherit;outline:0"></select>';
+  trFillTo();
+  $('f-store').onchange=()=>{trFillTo();renderLines();showDD();};
+  $('f-date').value=trToday();$('f-today').checked=true;syncToday();
+  $('f-pcb').closest('.fg').appendChild($('f-nw'));$('f-note').placeholder='Note (optional)…';$('f-note').title=$('f-note').ariaLabel='Note';$('f-note').value='';
+  $('f-search').value='';resetFilters();setSearch(false,false);
+  $('ov').querySelector('.om').classList.remove('locked');
+  ['f-store','f-date','f-today','f-note'].forEach(id=>$(id).disabled=false);
+  renderLines();mountOv();showDD();updPick();pullLatest(true);
+}
+function saveTransfer(){
+  if(busy||!draft)return;
+  const f=$('f-store').value,t=$('f-to')?$('f-to').value:'',date=$('f-date').value;
+  if(!f||!t||f===t)return showToast('Choose two different stores','error');
+  if(!date)return showToast('Date is required','error');
+  if(!draft.lines.length)return showToast('Add at least one item','error');
+  if(draft.lines.some(l=>!(l.qty>0)))return showToast('Every quantity must be 1 or more','error');
+  const sm=stockMap(),rv=reserved();
+  for(const l of draft.lines){const k=stockKey(f,l.itemId),av=(sm[k]||0)-(rv[k]||0);
+    if(l.qty>av)return showToast('Not available — '+l.label+': stock '+(sm[k]||0)+', '+(rv[k]||0)+' already pending in transfer. Available: '+Math.max(0,av),'error');}
+  const fs=stores.find(x=>x.id===f),ts=stores.find(x=>x.id===t),nt=$('f-note').value.trim();
+  trPush({id:tsId(Date.now()),type:'transit',date,storeId:fs.id,storeName:fs.name,partyType:'Transfer',partyId:ts.id,party:ts.name,
+    note:sigOf('Sent')+(nt?' · '+nt:''),lines:draft.lines.map(l=>({itemId:l.itemId,label:l.label,domain:l.domain,qty:l.qty}))});
+  closeForm();showToast('Transfer sent — waiting for '+ts.name+' to accept','success');
+}
+function trPerm(o,st){const a=access(),me=String(a.u.email||'').toLowerCase(),mine=me&&senderOf(o).toLowerCase()===me;
+  return{act:st==='pending'&&(a.all||(canSee(o.partyId)&&!mine)),can:st==='pending'&&(a.all||canSee(o.storeId))};}
+$('tr-body').addEventListener('click',e=>{if(e.target.closest('[data-tra]'))return;const tr=e.target.closest('tr[data-oid]');if(tr)viewO(tr.dataset.oid);});
 
 (async function init(){
   msInd();drawNav();switchTop('out');
