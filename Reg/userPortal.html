@@ -1210,7 +1210,7 @@ tr.skeleton-row:hover td { background: transparent !important; }
    All READ data comes from the ap2_loginData IDB cache populated
    by dataLayer.js exactly as ap2_employee does in allEmp.html.
 ═══════════════════════════════════════════════════════ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbwCnVKZkbWPLa-3YK0x_HiCI_IpINs5A1pfumst72EIpId6NAbbtlI1F4E8MA8T5XlHhQ/exec'; // ← paste your GAS URL here (needed for saves only)
+/* Backend endpoint + session now come from shared/api.js (window.AP2Api) — nothing to configure here. */
 
 /* ═══════════════════════════════════════════════════════
    CACHE — via shared cacheWatcher.js, with a safe fallback
@@ -1297,6 +1297,9 @@ function _currentAdminEmail() {
 
 let _cacheReady = false;
 
+// Learn who is logged in from the shared session handshake.
+try { if (window.AP2Api) AP2Api.onSession(se => { if (se && se.email) window._ap2CurrentAdmin = { email: se.email }; }); } catch (e) {}
+
 /* Module catalogue is derived entirely from the Permissions cache at runtime —
    see _buildDatasets() below. Nothing here is hardcoded: whatever unique
    Dataset values exist across ALL users' Permissions rows becomes a toggle,
@@ -1311,13 +1314,12 @@ let _datasets = [];
 
 /* User-friendly TTL options — UI shows the label, backend/storage only ever sees ms. */
 const TTL_OPTIONS = [
-  { ms: 300000,    label: '5 Minutes' },
-  { ms: 900000,    label: '15 Minutes' },
-  { ms: 1800000,   label: '30 Minutes' },
-  { ms: 3600000,   label: '1 Hour' },
-  { ms: 21600000,  label: '6 Hours' },
-  { ms: 43200000,  label: '12 Hours' },
-  { ms: 86400000,  label: '24 Hours' },
+  { ms: 60000,    label: '1 Minute' },
+  { ms: 120000,   label: '2 Minutes' },
+  { ms: 240000,   label: '4 Minutes' },
+  { ms: 360000,   label: '6 Minutes' },
+  { ms: 600000,   label: '10 Minutes' },
+  { ms: 1800000,  label: '30 Minutes' },
 ];
 function _msToLabel(ms) {
   ms = Number(ms) || 0;
@@ -1327,7 +1329,7 @@ function _msToLabel(ms) {
   return mins > 0 ? `${mins} Minutes` : '—';
 }
 function _ttlSelectOptions(selectedMs) {
-  const sel = Number(selectedMs) || 900000;
+  const sel = Number(selectedMs) || 120000;
   let opts = TTL_OPTIONS.map(o => `<option value="${o.ms}" ${o.ms === sel ? 'selected' : ''}>${o.label}</option>`).join('');
   if (!TTL_OPTIONS.some(o => o.ms === sel)) {
     opts += `<option value="${sel}" selected>${_msToLabel(sel)}</option>`;
@@ -1591,39 +1593,14 @@ function _fmtDateTimeCell(raw) {
    All responses: { success:true } or { error:'message' }
 ═══════════════════════════════════════════════════════ */
 async function _gasPost(action, payload = {}) {
-  if (!GAS_URL) {
-    // No backend wired up yet — behave as a working mock so the flow is fully
-    // clickable/testable. Swap GAS_URL in once Code.gs is deployed and this
-    // branch stops being used automatically.
-    console.info(`[userAdmin] MOCK ${action}`, payload);
-    await new Promise(r => setTimeout(r, 250));
-    return { success: true, mock: true };
+  if (!window.AP2Api) throw new Error('shared/api.js did not load — reload the page');
+  try {
+    // AP2Api.post attaches sessionId + token, posts as text/plain (no CORS preflight)
+    // and throws on { success:false } or network failure.
+    return await AP2Api.post(action, payload);
+  } catch (err) {
+    throw new Error(AP2Api.errText(err && err.message));
   }
-  // Writes must be authenticated the same way reads are (see dataLayer.js
-  // _fetchFromServer): the backend authorizes based on sessionId + token,
-  // not on anything client-side, so both must ride along on every POST.
-  const creds = window.Auth && window.Auth.getCredentials ? window.Auth.getCredentials() : null;
-  if (!creds || !creds.sessionId || !creds.token) {
-    throw new Error('No valid session — please log in again');
-  }
-
-  const res = await fetch(GAS_URL, {
-    method: 'POST',
-    // IMPORTANT: do not set Content-Type: application/json here. That header
-    // makes the browser send a CORS preflight (OPTIONS) request first, and
-    // Apps Script web apps don't answer OPTIONS — the whole call gets blocked
-    // with a CORS error before your code even runs. text/plain is a "simple
-    // request" that skips preflight entirely. doPost() still reads the raw
-    // body via e.postData.contents and JSON.parses it, so nothing on the
-    // Code.gs side needs to change.
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, sessionId: creds.sessionId, token: creds.token, ...payload }),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  if (data.error) throw new Error(data.error);
-  if (data.status === 'error') throw new Error(data.msg || 'Unknown backend error');
-  return data;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1700,7 +1677,7 @@ function _buildDatasets() {
         category: row.category || 'Modules', // uses a Category column if the sheet ever adds one
         apiKey:   row.apiKey   || '',
         paramKey: row.paramKey || 'type',
-        ttl:      Number(row.ttl) || 900000,
+        ttl:      Number(row.ttl) || 120000,
         priority: Number(row.priority) || 0,
       };
     } else {
@@ -2601,7 +2578,7 @@ function _collectPerms(container) {
     const add        = card.querySelector('.vae-btn[data-bit="add"]')?.classList.contains('on')        || false;
     const editDelete = card.querySelector('.vae-btn[data-bit="editDelete"]')?.classList.contains('on') || false;
     const paramKey = _accessStrFromBits(view, add, editDelete);
-    const ttl      = Number(card.querySelector('[data-field="ttl"]')?.value || 900000);
+    const ttl      = Number(card.querySelector('[data-field="ttl"]')?.value || 120000);
     const ds = _datasets.find(d => d.key === dsKey);
     const pr = parseInt(card.querySelector('[data-field="priority"]')?.value, 10);
     const priority = (Number.isFinite(pr) && pr >= 1) ? pr : (ds?.priority || 0);
