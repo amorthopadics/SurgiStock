@@ -46,7 +46,7 @@
      Once every page loads api.js, delete the fallback string below. */
   const API_BASE = (window.AP2Api && window.AP2Api.ENDPOINT)
     || (console.warn('[DataLayer] shared/api.js not loaded on this page — using built-in fallback endpoint'),
-        'https://script.google.com/macros/s/AKfycbzhJF19XVDNqP8q7r132IA2EDXLWy5Qd5ONBSEmkYmaaWDk9L6Tt0v6xEo4zNoVqHMlNA/exec');
+        'https://script.google.com/macros/s/AKfycbz8JEH_az2vJ86k8vFJ3SVqf6UBF25RY7Ffzy_Muz9Ora6ltia4XUZ-TOVooVajYhOGrw/exec');
         // 'https://script.google.com/macros/s/AKfycbwCnVKZkbWPLa-3YK0x_HiCI_IpINs5A1pfumst72EIpId6NAbbtlI1F4E8MA8T5XlHhQ/exec');
         
    
@@ -257,6 +257,7 @@
           paramKey : String(val.paramKey || 'type'),
           ttlMs    : Number(val.ttlMs)   || 5 * 60 * 1000,
           strict   : val.strict === true,
+          priority : (Number(val.priority) >= 1 ? Number(val.priority) : 999),   // lower = loaded first
           access   : {
             view       : a.view       === true,
             add        : a.add        === true,
@@ -658,7 +659,27 @@
     return writes.length;
   }
 
-  async function warmIfEmpty() {
+  /* How many background dataset loads run at the same time after login.
+     1 = strictly one by one in priority order. 2 = a little faster, still ordered. */
+  const WARM_CONCURRENCY = 2;
+
+  function _byPriority(keys) {
+    return keys.slice().sort((a, b) => {
+      const pa = (DATASETS[a] && DATASETS[a].priority) || 999;
+      const pb = (DATASETS[b] && DATASETS[b].priority) || 999;
+      return pa !== pb ? pa - pb : keys.indexOf(a) - keys.indexOf(b);
+    });
+  }
+
+  let _warmRun = null;   // single-flight: concurrent callers share one ordered run
+
+  function warmIfEmpty() {
+    if (_warmRun) return _warmRun;
+    _warmRun = _warmOrdered().finally(() => { _warmRun = null; });
+    return _warmRun;
+  }
+
+  async function _warmOrdered() {
     await _shadowReady;           // make sure the IDB cache is loaded into memory first
     _buildDatasets();
     _purgeUnauthorisedCache();
@@ -669,10 +690,7 @@
       return;
     }
 
-    const toFetch = allowedKeys.filter(key => {
-      const status = _cache.status(key);
-      return status !== 'fresh';
-    });
+    const toFetch = allowedKeys.filter(key => _cache.status(key) !== 'fresh');
 
     if (!toFetch.length) {
       console.log('[DataLayer] warmIfEmpty: all datasets are fresh — skipping fetch');
@@ -680,11 +698,22 @@
       return;
     }
 
-    console.log('[DataLayer] warmIfEmpty: fetching', toFetch.length, 'missing/stale datasets:', toFetch);
+    // Priority order (Permissions sheet "Priority" column; 1 = first, blank = last)
+    const queue = _byPriority(toFetch);
+    console.log('[DataLayer] warmIfEmpty: loading in priority order:', queue.join(' → '));
 
-    await Promise.allSettled(
-      toFetch.map(key => _fetchFromServer(key))
-    );
+    const worker = async () => {
+      while (queue.length) {
+        const key = queue.shift();
+        try {
+          await _fetchFromServer(key);
+          _scheduleRefresh(key);              // start its refresh timer as soon as it is cached
+        } catch (e) {
+          console.warn('[DataLayer] warm failed:', key, '—', e.message);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(WARM_CONCURRENCY, queue.length) }, worker));
 
     _startAllTimers();
     console.log('[DataLayer] warmIfEmpty: all done');
@@ -964,6 +993,6 @@
     });
   })();
 
-  console.log('[DataLayer] v2.3 loaded — IndexedDB cache — window.AdminPro ready');
+  console.log('[DataLayer] v2.4 loaded — IndexedDB cache — window.AdminPro ready');
 
 })();

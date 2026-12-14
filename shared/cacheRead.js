@@ -57,9 +57,14 @@
       if (!d && opt.apiType && g.AP2Api && AP2Api.get) { try { d = pick(await AP2Api.get(opt.apiType)); } catch (e) {} }
       return d ? deliver(d, { source: 'direct' }) : false;
     }
+    function kickLoad() {                                                        // cache still empty → ask for THIS dataset now
+      try { if (g.AdminPro && AdminPro.get) { var p = AdminPro.get(key); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+    }
     async function boot() {
+      var kicked = false;
       for (var i = 0; ; i++) {
         if (await readNow()) return true;
+        if (!kicked && i >= 1) { kicked = true; kickLoad(); }                    // joins the background load if it is already running
         if (i >= DELAYS.length) break;
         await sleep(DELAYS[i]);
       }
