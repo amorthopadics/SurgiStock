@@ -152,22 +152,24 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
    horizontally instead (same escape valve already used for tabs alone). ══ */
 .tab-bar {
   display: flex; align-items: center; gap: 14px;
-  border-bottom: 1.5px solid var(--border);
-  padding-bottom: 0; margin-bottom: 14px; flex-shrink: 0;
+  padding: 3px 0; margin-bottom: 12px; flex-shrink: 0;
   flex-wrap: nowrap;
   overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 .tab-bar::-webkit-scrollbar { display: none; }
-.tab-bar-tabs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.tab-bar-tabs {
+  display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+  padding: 4px; border-radius: 14px; background: var(--bg3); border: 1px solid var(--border);
+}
 .tab-btn {
   display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 16px; border-radius: var(--radius) var(--radius) 0 0;
-  border: 1.5px solid transparent; border-bottom: none;
+  padding: 0 12px; border-radius: 10px;
+  border: 1.5px solid transparent;
   background: transparent; color: var(--text3);
   font-family: var(--font); font-size: clamp(11px,1.2vw,13px); font-weight: 600;
   cursor: pointer; transition: all .16s; white-space: nowrap;
-  position: relative; bottom: -1.5px;
+  position: relative;
   /* min-height keeps every tab the same size whether or not it carries a
      .tab-badge — an icon-only tab with no badge sibling has less inline
      content than one with a badge, and without a floor here the two can
@@ -177,10 +179,10 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 }
 .tab-btn i { font-size: 16px; flex-shrink: 0; line-height: 1; }
 .tab-btn:hover { color: var(--text); background: var(--surface); }
-.tab-btn.active {
-  background: var(--surface); color: var(--accent);
-  border-color: var(--border); border-bottom-color: var(--surface);
-}
+.tab-btn .tab-label { display: none; }
+.tab-btn.active { background: var(--accent); color: #fff; box-shadow: 0 2px 8px var(--accent-glow); }
+.tab-btn.active .tab-label { display: inline; }
+.tab-btn.active .tab-badge { background: rgba(255,255,255,.22); color: #fff; border-color: transparent; }
 .tab-badge {
   background: var(--amber-dim); color: var(--amber);
   border: 1px solid rgba(227,179,65,.3);
@@ -196,10 +198,11 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
    open (.combo-panel) are positioned as fixed/viewport-anchored via JS
    (see _positionComboPanel), so they're immune to this container
    clipping/scrolling and always render fully in front regardless. ── */
-.tab-bar-toolbar { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; padding: 5px 0; overflow: visible; }
+.tab-bar-toolbar { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; padding: 0; overflow: visible; }
 .tt-panel {
   display: none; align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap;
-  overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch;
+  padding: 4px; /* room for the 2px active ring + focus glow (overflow-x:auto clips them otherwise) */
+  overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
 }
 .tt-panel.active { display: flex; }
@@ -217,15 +220,6 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 /* ══ Tab panels ══ */
 .tab-panel { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; overflow: hidden; }
 .tab-panel.active { display: flex; }
-
-/* ══ Section header ══ */
-.sec-header {
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 10px; margin-bottom: 12px; flex-shrink: 0;
-}
-.sec-title { font-size: clamp(13px,1.6vw,16px); font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.sec-title i { color: var(--accent); font-size: clamp(15px,2vw,19px); line-height: 1; }
-.sec-sub { font-size: clamp(10px,1.1vw,12px); color: var(--text3); margin-top: 2px; }
 
 /* ══ Table card ══ */
 .table-card {
@@ -348,7 +342,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 
 /* ══ Permission cards grid ══ */
 .perm-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 12px; padding: 2px;
 }
 .perm-card {
@@ -695,11 +689,6 @@ tr.skeleton-row:hover td { background: transparent !important; }
 .perm-card-wrap { display: flex; flex-direction: column; gap: 6px; }
 .perm-row-fields .perm-field.prio { flex: 0 0 58px; }
 .perm-row-fields .perm-field.prio input { text-align: center; }
-.prio-input { width: 64px; padding: 4px 6px; font-family: var(--mono); font-size: 12px; text-align: center;
-  border: 1px solid var(--border2); border-radius: 6px; background: var(--bg2); color: var(--text); }
-.prio-input:focus { outline: none; border-color: var(--accent); }
-.prio-input.saving { opacity: .5; }
-.prio-input.saved { border-color: rgba(57,211,83,.7); }
 .store-picker { display: flex; flex-direction: column; gap: 8px; }
 .store-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .store-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--border2);
@@ -710,6 +699,13 @@ tr.skeleton-row:hover td { background: transparent !important; }
 .store-chip.all { font-weight: 600; align-self: flex-start; }
 .store-note { font-size: 11.5px; color: var(--text3); }
 .badge-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+.ib { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0;
+  border-radius: var(--radius-lg); background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
+  font-size: 15px; line-height: 1; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.ib:hover { border-color: var(--accent); color: var(--accent); }
+.sync-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 4px 0; }
+.sync-btns .cache-ind { margin-left: 0; }
+body.cache-off #act-save-btn, body.cache-off #pd-save-btn { opacity: .5; }
 
 /* ═══════════════════════════════════════════════════════
    RESPONSIVE
@@ -730,7 +726,7 @@ tr.skeleton-row:hover td { background: transparent !important; }
      buttons are already compact, so only the search box needs to shrink
      (down to a usable minimum) and the non-essential record count drops,
      since it's not a button or a filter. */
-  .tab-bar { gap: 6px; margin-bottom: 10px; padding-bottom: 2px; flex-wrap: nowrap; overflow-x: visible; }
+  .tab-bar { gap: 6px; margin-bottom: 8px; flex-wrap: nowrap; overflow-x: visible; }
   /* Tabs strip: allowed to shrink (flex:0 1 auto) so the toolbar keeps its
      space, but never below its own content — if it still doesn't fit, it
      scrolls horizontally (overflow-x:auto below) rather than clipping a
@@ -748,13 +744,11 @@ tr.skeleton-row:hover td { background: transparent !important; }
             mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent 100%);
   }
   .tab-btn {
-    flex: 0 0 auto; padding: 9px 12px; font-size: 11.5px;
-    border-radius: var(--radius); border-bottom: 1.5px solid transparent; bottom: 0;
+    flex: 0 0 auto; padding: 0 10px; font-size: 11.5px;
     min-height: var(--field-h); box-sizing: border-box; scroll-snap-align: start;
   }
-  .tab-btn.active { border-bottom-color: var(--accent); }
   .tab-btn i { font-size: 17px; }
-  .tab-btn .tab-label { display: none; }
+  .tab-btn.active .tab-label { display: none; }
   .tab-btn .tab-badge { font-size: 9px; padding: 1px 5px; }
 
   /* Table row action buttons only: icon-only (label stays in the DOM for
@@ -763,8 +757,6 @@ tr.skeleton-row:hover td { background: transparent !important; }
   .data-table td.cell-action .tb-btn .tb-btn-label { display: none; }
   .data-table td.cell-action .tb-btn { padding: 8px; gap: 0; justify-content: center; }
   .data-table td.cell-action .tb-btn.sm { padding: 7px; }
-
-  .sec-header { margin-bottom: 10px; }
 
   .tab-bar-toolbar { flex: 1 1 auto; min-width: 0; position: relative; }
   .tt-panel { gap: 5px; flex-wrap: nowrap; }
@@ -839,6 +831,10 @@ tr.skeleton-row:hover td { background: transparent !important; }
 }
 
 @media (max-width: 420px) {
+  .page { padding: 6px; }
+  .tab-btn { padding: 0 8px; }
+  .tab-bar-tabs { max-width: 58%; }
+  .tt-panel { gap: 4px; }
   .perm-fields, .perm-fields.three { grid-template-columns: 1fr; }
   .tab-btn span.tab-badge { margin-left: 2px; }
 }
@@ -929,16 +925,15 @@ tr.skeleton-row:hover td { background: transparent !important; }
         <span class="tt-count" id="perms-count"></span>
       </div>
     </div>
+
+    <div class="sync-btns">
+      <button class="ib sync-ind" id="sync-ind" type="button" style="display:none" title=""><i class="ti ti-device-floppy"></i><span class="ping"></span><b class="sync-n">0</b></button>
+      <button class="ib cache-ind warn" id="cache-ind" type="button" title="Loading…"><i class="ti ti-database"></i></button>
+    </div>
   </div>
 
   <!-- ══════ TAB: REQUESTS PORTAL (pending only) ══════ -->
   <div class="tab-panel active" id="tab-loginreq">
-    <div class="sec-header">
-      <div>
-        <div class="sec-title"><i class="ti ti-inbox"></i> Requests Portal</div>
-        <div class="sec-sub">Pending login requests — approve to register a user, or reject with a reason.</div>
-      </div>
-    </div>
     <div class="table-card">
       <div class="table-wrap">
         <table class="data-table" style="grid-template-columns:20% 32% 16% 32%;">
@@ -960,12 +955,6 @@ tr.skeleton-row:hover td { background: transparent !important; }
 
   <!-- ══════ TAB: USERS ══════ -->
   <div class="tab-panel" id="tab-users">
-    <div class="sec-header">
-      <div>
-        <div class="sec-title"><i class="ti ti-users"></i> Users</div>
-        <div class="sec-sub">All registered users and their access permissions.</div>
-      </div>
-    </div>
     <div class="table-card">
       <div class="table-wrap">
         <table class="data-table" style="grid-template-columns:28% 11% 23% 11% 11% 16%;">
@@ -989,12 +978,6 @@ tr.skeleton-row:hover td { background: transparent !important; }
 
   <!-- ══════ TAB: PERMISSIONS SHEET ══════ -->
   <div class="tab-panel" id="tab-permissions">
-    <div class="sec-header">
-      <div>
-        <div class="sec-title"><i class="ti ti-table"></i> Permissions Sheet</div>
-        <div class="sec-sub">Live view of every active grant — matches the Permissions sheet columns. Click a Priority value to edit it; it saves when you leave the field or press Enter.</div>
-      </div>
-    </div>
     <div class="table-card">
       <div class="table-wrap">
         <table class="data-table wide-table" style="grid-template-columns:21% 12% 15% 12% 12% 15% 13%;">
@@ -1696,58 +1679,14 @@ function _buildDatasets() {
   CATEGORY_ORDER = [...new Set(_datasets.map(d => d.category))];
 }
 
-/* Used ONLY for the very first paint — nothing is on screen yet, so a
-   brief skeleton here is fine (there's nothing to blink relative to). */
-async function loadAll() {
-  const alreadyHaveData = _cacheReady;
-
-  // Only show skeletons if the screen is genuinely empty. If the parent's
-  // push already rendered good data (a faster path than this IndexedDB
-  // read), don't blink it away with a loading state.
-  if (!alreadyHaveData) _renderAllSkeletons();
-
-  if (await _tryApplyCache()) return;
-
-  // First read came back empty. This page's script re-runs from scratch
-  // every time it's re-mounted (e.g. switching to another portal tab and
-  // back), which means this exact race replays every single time: the
-  // cache can still be a moment away from being (re)written when our very
-  // first read fires. A single empty read here is NOT proof there's no
-  // data — ditto the 2-strike guard _applyFromIDB() already uses for the
-  // same reason. So: keep the skeleton up and retry a few times instead
-  // of instantly flashing "no cache" over data that's about to arrive.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    await new Promise(r => setTimeout(r, 300 + attempt * 200));
-    if (_cacheReady) return; // arrived via parent postMessage or cacheWatcher meanwhile
-    if (await _tryApplyCache()) return;
-  }
-
-  // Checked LIVE here — not the alreadyHaveData snapshot taken before the
-  // retries — because the parent's postMessage reply can set _cacheReady
-  // true at any point while we were retrying.
-  if (!_cacheReady) _showNoCacheNotice();
+/* First paint: skeleton until the shared cache (AP2Cache) delivers data. */
+function loadAll() {
+  if (!_cacheReady) _renderAllSkeletons();
+  cache.start();
 }
 
-/* Single read-and-apply attempt, shared by the initial load and its
-   retries. Returns true if it successfully applied real data. */
-async function _tryApplyCache() {
-  try {
-    const data = await _readCache();
-    await _loadStores();
-    if (data) {
-      _cacheReady = true;
-      _normaliseState(data);
-      renderLoginReqs();
-      renderHistory();
-      renderUsers();
-      renderPermissionsSheet();
-      renderLogs();
-      return true;
-    }
-  } catch (err) {
-    console.error('[userAdmin] loadAll error:', err);
-  }
-  return false;
+function _renderAll() {
+  renderLoginReqs(); renderHistory(); renderUsers(); renderPermissionsSheet(); renderLogs();
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1782,6 +1721,164 @@ function _showNoCacheNotice() {
     const el = document.getElementById(id); if (el) el.innerHTML = '';
   });
 }
+
+/* ═══════════════════════════════════════════════════════
+   INSTANT SAVE → SYNC LATER   (same flow as Master)
+   Every change is applied to the screen immediately and queued in a
+   local outbox. The queue is sent to the sheet in the background:
+     • offline / temporary trouble → stays queued, red ping on the sync icon,
+       retried automatically (online event + every 10 s) and on click
+     • server refuses it (no permission, session expired, rejected) → that
+       change is dropped, an error is shown and the screen reloads what the
+       sheet really has
+     • when everything is through → "synced" message and a forced cache refresh
+   The shared cache (AP2Cache) never overwrites the screen while the
+   outbox has anything waiting, so unsynced changes can't flicker back.
+═══════════════════════════════════════════════════════ */
+const OUTBOX_KEY = 'userportal_outbox_v1';
+function _obLoad() { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch (e) { return []; } }
+function _obSave(q) { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(q)); } catch (e) {} }
+let _outbox = _obLoad();
+let _firstApplied = false, _obRun = null, _obAgain = false, _hadFail = false;
+
+/* Local effect of one queued change — also used to re-apply the queue on top of fresh cache data. Idempotent. */
+function _applyOpLocal(op) {
+  const p = op.payload || {};
+  switch (op.action) {
+    case 'saveUser': {
+      if (!_state.users.some(u => u.email === p.email)) {
+        const r = _parseRoleStores(p.role);
+        _state.users.push({ email: p.email, name: p.name, role: r.role, stores: r.stores, status: p.status });
+      }
+      (p.permissions || []).forEach(x => {
+        _state.permissions = _state.permissions.filter(q => !(q.email === p.email && q.dataset === x.dataset));
+        _state.permissions.push({ email: p.email, ...x });
+      });
+      break;
+    }
+    case 'updateUser': {
+      const u = _state.users.find(x => x.email === p.email);
+      if (u) { const r = _parseRoleStores(p.role); u.name = p.name; u.role = r.role; u.stores = r.stores; u.status = p.status; }
+      break;
+    }
+    case 'updateUserPermissions': {
+      const removed = new Set((p.removed || []).map(r => r.dataset));
+      const upd = new Set((p.added || []).map(a => a.dataset));
+      _state.permissions = _state.permissions.filter(q => !(q.email === p.email && (removed.has(q.dataset) || upd.has(q.dataset))));
+      (p.added || []).forEach(a => _state.permissions.push({ email: p.email, ...a }));
+      break;
+    }
+    case 'updateRequestStatus': {
+      for (let i = _state.loginReqs.length - 1; i >= 0; i--) {
+        const r = _state.loginReqs[i];
+        if (r.email === p.email && r.status === 'pending') {
+          r.status = p.status;
+          if (p.status === 'rejected') r.reason = p.reason || '';
+          break;
+        }
+      }
+      break;
+    }
+  }
+}
+
+/* Queue a change: shows instantly, syncs in the background. Caller re-renders. */
+function _enqueue(action, payload) {
+  const op = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), action, payload, ts: Date.now() };
+  _outbox.push(op);
+  _obSave(_outbox);
+  _applyOpLocal(op);
+  _updateSyncInd();
+  _runOutbox();
+  return op;
+}
+
+function _updateSyncInd(err) {
+  const el = document.getElementById('sync-ind');
+  const n = _outbox.length;
+  if (el) {
+    el.style.display = n ? '' : 'none';
+    const c = el.querySelector('.sync-n'); if (c) c.textContent = n;
+    el.title = n ? n + ' change' + (n > 1 ? 's' : '') + ' saved on this device, waiting to sync' + (err ? ' (' + err + ')' : '') + ' — click to retry now' : '';
+  }
+  try { if (n) cache.setState('warn', 'Changes waiting to sync — not refreshed yet'); } catch (e) {}
+}
+
+function _runOutbox() {
+  if (_obRun) { _obAgain = true; return _obRun; }
+  _obRun = (async () => {
+    const ind = document.getElementById('sync-ind');
+    if (ind) ind.classList.add('busy');
+    let dropped = false, stalled = false, sentAny = false;
+    try {
+      do {
+        _obAgain = false;
+        while (_outbox.length) {
+          const op = _outbox[0];
+          try {
+            await AP2Api.post(op.action, op.payload);
+          } catch (err) {
+            const msg = String((err && err.message) || '');
+            if (AP2Api.isNetwork(msg) || navigator.onLine === false) {
+              stalled = true; _hadFail = true;               // keep it queued, retry later — not an error
+              _updateSyncInd(AP2Api.errText(msg));
+              return;
+            }
+            // refused / rejected by the server → drop this change and tell the user
+            _outbox.shift(); _obSave(_outbox); dropped = true;
+            toast(AP2Api.errText(msg), 'error');
+            continue;
+          }
+          _outbox.shift(); _obSave(_outbox); sentAny = true;
+        }
+      } while (_obAgain);
+    } finally {
+      _obRun = null;
+      if (ind) ind.classList.remove('busy');
+      _updateSyncInd();
+    }
+    if (stalled) return;
+    if (dropped) { cache.forgetSig(); }                      // next read replaces the screen with what the sheet really has
+    if (sentAny || dropped) {
+      cache.requestRefresh(true);                            // ask the portal to re-pull from the sheet
+      cache.refresh();
+    }
+    if (sentAny && !dropped && _hadFail) { _hadFail = false; toast('Saved — all pending changes are now synced', 'success'); }
+    if (!_outbox.length) _hadFail = false;
+  })();
+  return _obRun;
+}
+
+/* The shared cache button (IndexedDB read · portal push · polling · lock · colours) is shared/cacheSync.js.
+   It is Specs-oriented, so we hand it a `pick` that recognises the loginData payload and wraps it as one "row".
+   Its data key defaults to ap2_specsData / localStorage.master_cache_key (shared with Master) — we pin ours
+   for the single create() call so Master's setting is never touched. */
+const _pickLogin = d => (d && typeof d === 'object' && !Array.isArray(d) &&
+  (Array.isArray(d.Users) || Array.isArray(d.Permissions) || Array.isArray(d.LoginReq))) ? [d] : null;
+
+const cache = (function () {
+  const orig = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (k) { return k === 'master_cache_key' ? _AP2_CACHE_KEY : orig.apply(this, arguments); };
+  try {
+    return AP2Cache.create({
+      indicator   : 'cache-ind',
+      pick        : _pickLogin,
+      title       : n => 'Up to date · ' + n + ' users',
+      toast       : (m, t) => toast(m, t),
+      hasPending  : () => _firstApplied && _outbox.length > 0,   // never overwrite unsynced local changes
+      onPending   : () => _runOutbox(),
+      hasLocalData: () => (_state.users || []).length > 0,
+      onRows      : rows => {
+        _normaliseState(rows[0]);
+        _outbox.forEach(_applyOpLocal);                          // unsynced changes stay on top of fresh data
+        _firstApplied = true; _cacheReady = true;
+        _loadStores();
+        _renderAll();
+        return (_state.users || []).length;
+      },
+    });
+  } finally { Storage.prototype.getItem = orig; }
+})();
 
 /* ═══════════════════════════════════════════════════════
    TABLE CONTROLS — search / filter / sort / pagination
@@ -2349,51 +2446,11 @@ function renderPermissionsSheet() {
       <td data-label="ApiKey" style="font-family:var(--mono);font-size:11.5px;">${_esc(row.apiKey)}</td>
       <td data-label="ParamKey" style="font-family:var(--mono);font-size:11.5px;">${_accessBadges(row.paramKey)}</td>
       <td data-label="TTL" style="font-family:var(--mono);font-size:11.5px;"><span>${_esc(row.ttl)} <span style="color:var(--text3);">(${_msToLabel(row.ttl)})</span></span></td>
-      <td data-label="Priority">
-        <input type="number" min="1" step="1" inputmode="numeric" class="prio-input" placeholder="#"
-               value="${row.priority ? _esc(row.priority) : ''}" data-email="${_esc(row.email)}" data-dataset="${_esc(row.dataset)}"
-               data-orig="${Number(row.priority) || 0}" title="Edit priority"
-               onchange="_savePriorityInline(this)" onkeydown="if(event.key==='Enter'){this.blur();}" />
-      </td>
+      <td data-label="Priority" style="font-family:var(--mono);font-size:11.5px;">${row.priority ? _esc(row.priority) : '—'}</td>
     </tr>`).join('');
   _renderPaginationBar('perms', total, ui);
 }
 _renderers.perms = renderPermissionsSheet;
-
-/* Edit a single row's Priority straight from the Permissions Sheet tab.
-   Backend upserts by email::dataset, so this rides on updateUserPermissions. */
-async function _savePriorityInline(inp) {
-  const email = inp.dataset.email, dataset = inp.dataset.dataset;
-  const orig = Number(inp.dataset.orig) || 0;
-  const raw = inp.value.trim();
-  if (!/^[1-9]\d*$/.test(raw)) {
-    toast('Priority must be a positive whole number.', 'error');
-    inp.value = orig || '';
-    return;
-  }
-  const v = parseInt(raw, 10);
-  if (v === orig) return;
-  const row = _state.permissions.find(p => p.email === email && p.dataset === dataset);
-  if (!row) return;
-  inp.disabled = true; inp.classList.add('saving');
-  try {
-    await _gasPost('updateUserPermissions', {
-      email,
-      added: [{ dataset: row.dataset, label: row.label, apiKey: row.apiKey, paramKey: row.paramKey, ttl: Number(row.ttl) || 0, priority: v }],
-      removed: [],
-    });
-    row.priority = v;
-    inp.dataset.orig = v;
-    inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 1200);
-    _logLocal('Permission updated', email, `Dataset: ${dataset}, Priority: ${v}`);
-    toast(`Priority for ${dataset} set to ${v}`, 'success');
-  } catch (err) {
-    inp.value = orig || '';
-    toast('Save failed: ' + err.message, 'error');
-  } finally {
-    inp.disabled = false; inp.classList.remove('saving');
-  }
-}
 
 
 /* ═══════════════════════════════════════════════════════
@@ -2530,7 +2587,7 @@ function _buildPermGroups(container, email) {
               <select data-field="ttl" data-dskey="${ds.key}" ${isOn ? '' : 'disabled'}>${_ttlSelectOptions(ttl)}</select>
             </div>
             <div class="perm-field prio">
-              <input type="number" min="1" step="1" inputmode="numeric" value="${_esc(prio)}" data-field="priority" data-dskey="${ds.key}" placeholder="Pri" title="Priority" ${isOn ? '' : 'disabled'} />
+              <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" oninput="this.value=this.value.replace(/\\D/g,'')" value="${_esc(prio)}" data-field="priority" data-dskey="${ds.key}" placeholder="Pri" title="Priority" ${isOn ? '' : 'disabled'} />
             </div>
           </div>
         </div>
@@ -2626,33 +2683,17 @@ async function saveActivatedUser() {
 
   if (!name)  { toast('Please enter a full name.', 'error'); return; }
   if (!email) { toast('Email is missing.', 'error'); return; }
+  if (!cache.requireReady()) return;
 
   const perms = _collectPerms(document.getElementById('act-perm-grid'));
 
-  const btn = document.getElementById('act-save-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<i class="ti ti-loader" style="animation:spin 1s linear infinite;"></i> Saving…';
-
-  try {
-    await _gasPost('saveUser', { name, email, role: _composeRole(role, stores), status, permissions: perms });
-    await _gasPost('updateRequestStatus', { email, status: 'approved' });
-
-    // Optimistic local update
-    _state.users.push({ email, name, role, stores, status });
-    perms.forEach(p => _state.permissions.push({ email, ...p }));
-    const reqIdx = _state.loginReqs.findIndex(r => r.email === email);
-    if (reqIdx >= 0) _state.loginReqs[reqIdx].status = 'approved';
-
-    renderUsers(); renderLoginReqs(); renderHistory(); renderPermissionsSheet();
-    _logLocal('Request approved', email, `Registered as ${role} (${_storesLabel(stores)})${perms.length ? ` with ${perms.length} module${perms.length !== 1 ? 's' : ''}` : ''}`);
-    closeModal('modal-activate');
-    toast(`${name} approved and registered`, 'success');
-  } catch (err) {
-    toast('Save failed: ' + err.message, 'error');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<i class="ti ti-device-floppy"></i> Approve & Save';
-  }
+  // Instant: shows on screen now, syncs to the sheet in the background.
+  _enqueue('saveUser', { name, email, role: _composeRole(role, stores), status, permissions: perms });
+  _enqueue('updateRequestStatus', { email, status: 'approved' });
+  _renderAll();
+  _logLocal('Request approved', email, `Registered as ${role} (${_storesLabel(stores)})${perms.length ? ` with ${perms.length} module${perms.length !== 1 ? 's' : ''}` : ''}`);
+  closeModal('modal-activate');
+  toast(`${name} approved and registered`, 'success');
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -2674,18 +2715,13 @@ function openRejectModal(email) {
 async function confirmReject() {
   const reason = document.getElementById('rej-reason').value.trim();
   if (!reason) { toast('Please enter a rejection reason.', 'error'); return; }
+  if (!cache.requireReady()) return;
 
-  try {
-    await _gasPost('updateRequestStatus', { email: _rejectingEmail, status: 'rejected', reason });
-    const idx = _state.loginReqs.findIndex(r => r.email === _rejectingEmail);
-    if (idx >= 0) { _state.loginReqs[idx].status = 'rejected'; _state.loginReqs[idx].reason = reason; }
-    renderLoginReqs(); renderHistory();
-    _logLocal('Request rejected', _rejectingEmail, reason);
-    closeModal('modal-reject');
-    toast('Request rejected', 'success');
-  } catch (err) {
-    toast('Reject failed: ' + err.message, 'error');
-  }
+  _enqueue('updateRequestStatus', { email: _rejectingEmail, status: 'rejected', reason });
+  _renderAll();
+  _logLocal('Request rejected', _rejectingEmail, reason);
+  closeModal('modal-reject');
+  toast('Request rejected', 'success');
 }
 
 /* "Active" button on an Inactive-status Requests Portal row — reactivates
@@ -2694,17 +2730,12 @@ async function confirmReject() {
 async function activateInactiveUser(email) {
   const user = _state.users.find(u => u.email === email);
   if (!user) { toast('User not found.', 'error'); return; }
+  if (!cache.requireReady()) return;
 
-  try {
-    await _gasPost('updateUser', { name: user.name, email, role: user.role, status: 'active' });
-    const idx = _state.users.findIndex(u => u.email === email);
-    if (idx >= 0) _state.users[idx].status = 'active';
-    renderUsers(); renderLoginReqs(); renderHistory();
-    _logLocal('User reactivated', email, `Role: ${user.role || '—'}`);
-    toast(`${user.name || email} reactivated`, 'success');
-  } catch (err) {
-    toast('Reactivation failed: ' + err.message, 'error');
-  }
+  _enqueue('updateUser', { name: user.name, email, role: _composeRole(user.role, user.stores), status: 'active' });
+  _renderAll();
+  _logLocal('User reactivated', email, `Role: ${user.role || '—'}`);
+  toast(`${user.name || email} reactivated`, 'success');
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -2792,48 +2823,27 @@ async function saveProfileChanges() {
     return;
   }
 
-  const btn = document.getElementById('pd-save-btn');
-  btn.disabled = true;
-  btn.innerHTML = '<i class="ti ti-loader" style="animation:spin 1s linear infinite;"></i> Saving…';
+  if (!cache.requireReady()) return;
 
-  try {
-    if (coreChanged) {
-      await _gasPost('updateUser', { name, email, role: _composeRole(role, stores), status });
-      const idx = _state.users.findIndex(u => u.email === email);
-      if (idx >= 0) _state.users[idx] = { ...orig, name, role, stores: _canonStores(stores), status };
-    }
-    if (added.length || removed.length || modified.length) {
-      // Backend upserts by the email::dataset composite key, so edited rows
-      // ride along in 'added' — same call, no new endpoint needed.
-      await _gasPost('updateUserPermissions', { email, added: [...added, ...modified], removed });
-      const removedKeys = new Set(removed.map(r => r.dataset));
-      const modifiedKeys = new Set(modified.map(m => m.dataset));
-      _state.permissions = _state.permissions.filter(p =>
-        !(p.email === email && (removedKeys.has(p.dataset) || modifiedKeys.has(p.dataset)))
-      );
-      added.forEach(p => _state.permissions.push({ email, ...p }));
-      modified.forEach(p => _state.permissions.push({ email, ...p }));
-    }
-
-    renderUsers(); renderPermissionsSheet();
-    closeProfileDrawer();
-
-    const parts = [];
-    if (coreChanged) parts.push('details updated');
-    if (added.length) parts.push(`${added.length} module${added.length !== 1 ? 's' : ''} added`);
-    if (removed.length) parts.push(`${removed.length} module${removed.length !== 1 ? 's' : ''} removed`);
-    if (modified.length) parts.push(`${modified.length} module${modified.length !== 1 ? 's' : ''} updated`);
-    if (coreChanged) _logLocal('User details updated', email, `name=${name}, role=${role}, stores=${_storesLabel(stores)}, status=${status}`);
-    added.forEach(p => _logLocal('Permission granted', email, `Dataset: ${p.dataset}`));
-    removed.forEach(p => _logLocal('Permission revoked', email, `Dataset: ${p.dataset}`));
-    modified.forEach(p => _logLocal('Permission updated', email, `Dataset: ${p.dataset}, TTL: ${_msToLabel(p.ttl)}, Priority: ${p.priority || '—'}`));
-    toast(`${name}: ${parts.join(', ')}`, 'success');
-  } catch (err) {
-    toast('Save failed: ' + err.message, 'error');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes';
+  // Instant: applied on screen now, synced to the sheet in the background.
+  if (coreChanged) _enqueue('updateUser', { name, email, role: _composeRole(role, stores), status });
+  if (added.length || removed.length || modified.length) {
+    // Backend upserts by the email::dataset composite key, so edited rows ride along in 'added'.
+    _enqueue('updateUserPermissions', { email, added: [...added, ...modified], removed });
   }
+  _renderAll();
+  closeProfileDrawer();
+
+  const parts = [];
+  if (coreChanged) parts.push('details updated');
+  if (added.length) parts.push(`${added.length} module${added.length !== 1 ? 's' : ''} added`);
+  if (removed.length) parts.push(`${removed.length} module${removed.length !== 1 ? 's' : ''} removed`);
+  if (modified.length) parts.push(`${modified.length} module${modified.length !== 1 ? 's' : ''} updated`);
+  if (coreChanged) _logLocal('User details updated', email, `name=${name}, role=${role}, stores=${_storesLabel(stores)}, status=${status}`);
+  added.forEach(p => _logLocal('Permission granted', email, `Dataset: ${p.dataset}`));
+  removed.forEach(p => _logLocal('Permission revoked', email, `Dataset: ${p.dataset}`));
+  modified.forEach(p => _logLocal('Permission updated', email, `Dataset: ${p.dataset}, TTL: ${_msToLabel(p.ttl)}, Priority: ${p.priority || '—'}`));
+  toast(`${name}: ${parts.join(', ')}`, 'success');
 }
 
 // Close drawer on backdrop click
@@ -2877,122 +2887,39 @@ function toast(msg, type = 'success') {
   _toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
 }
 
-/* ═══════════ SILENT REFRESH — every update AFTER the first paint goes through here.
-   No skeleton wipe unless data is genuinely gone — so nothing blinks.
-   Subscribed to cacheWatcher.js, which fires this on ANY of:
-     - this page's own fast poll detecting a change or deletion
-     - an instant notifyNow() call from wherever the data was written
-     - a broadcast relayed down from the parent shell (index.html)
-   ════════════════════════════════════════════════════════════════════════ */
-let _emptyReadStreak = 0; // guards against one flaky/transient empty read wiping good data
-async function _applyFromIDB() {
-  try {
-    const data = await _readCache();
-    await _loadStores();
-    if (data) {
-      _emptyReadStreak = 0;
-      _cacheReady = true;
-      _normaliseState(data);
-      renderLoginReqs();
-      renderHistory();
-      renderUsers();
-      renderPermissionsSheet();
-      renderLogs();
-    } else if (_cacheReady) {
-      // Don't trust a single empty read — iPad's IndexedDB reads can be
-      // flaky/transient. Only treat it as a genuine deletion after seeing
-      // it twice in a row.
-      _emptyReadStreak++;
-      if (_emptyReadStreak >= 2) {
-        _cacheReady = false;
-        _showNoCacheNotice();
-        _emptyReadStreak = 0;
-      }
-    }
-  } catch (e) {
-    console.warn('[userAdmin] silent refresh error:', e.message);
-  }
-}
-
-try {
-  AP2CacheWatcher.init();
-  AP2CacheWatcher.subscribe(() => { _applyFromIDB(); });
-} catch (e) {
-  console.warn('[userAdmin] cacheWatcher wiring failed, continuing without live updates:', e.message);
-}
-
-/* Listen for messages from parent index.html
-   ── PRIMARY data path on this page: the parent (index.html) already has
-   a working push system that has nothing to do with cacheWatcher.js:
-     - 'ap-cache-preload' : parent proactively pushes ALL cached datasets
-                            the moment they're ready (from its own memory
-                            — no IndexedDB read needed here at all)
-     - 'ap-cache-ready'   : parent's direct reply to our 'ap-cache-request'
-     - 'ap-cache-updated' : parent says something changed — ask it again
-   This sidesteps iPad's IndexedDB flakiness entirely for the common case
-   (page running inside the app). cacheWatcher.js / IndexedDB reads remain
-   as the fallback for when this page is opened standalone (no parent). */
+/* Messages from the parent shell.
+   The loginData cache (users / permissions / requests / logs) is handled entirely by
+   AP2Cache (shared/cacheSync.js) so it can never overwrite changes still waiting to sync.
+   Here we only keep the Specs Settings stores list and the theme in sync. */
 window.addEventListener('message', (e) => {
   if (!e.data) return;
-
-  // Parent proactively pushed everything it has — take our slice directly.
-  if (e.data.type === 'ap-cache-preload' && e.data.datasets) {
-    if (e.data.datasets[_AP2_STORES_KEY]) _applyStoresData(e.data.datasets[_AP2_STORES_KEY]);
-    const data = e.data.datasets[_AP2_CACHE_KEY];
-    if (data) {
-      _cacheReady = true;
-      _normaliseState(data);
-      renderLoginReqs();
-      renderHistory();
-      renderUsers();
-      renderPermissionsSheet();
-      renderLogs();
-    }
+  if (e.data.type === 'ap-cache-preload' && e.data.datasets && e.data.datasets[_AP2_STORES_KEY]) {
+    _applyStoresData(e.data.datasets[_AP2_STORES_KEY]);
   }
-
-  // Parent's direct reply to our own ap-cache-request below.
-  if (e.data.type === 'ap-cache-ready' && e.data.key === _AP2_CACHE_KEY) {
-    const data = e.data.data;
-    if (data) {
-      _cacheReady = true;
-      _normaliseState(data);
-      renderLoginReqs();
-      renderHistory();
-      renderUsers();
-      renderPermissionsSheet();
-      renderLogs();
-    }
-  }
-
   if (e.data.type === 'ap-cache-ready' && e.data.key === _AP2_STORES_KEY && e.data.data) {
     _applyStoresData(e.data.data);
   }
-
-  // Parent says something changed somewhere — ask it for our dataset again.
   if (e.data.type === 'ap-cache-updated') {
-    try { window.parent.postMessage({ type: 'ap-cache-request', key: _AP2_CACHE_KEY }, '*'); } catch (err) {}
     try { window.parent.postMessage({ type: 'ap-cache-request', key: _AP2_STORES_KEY }, '*'); } catch (err) {}
   }
-
-  // Instant theme sync — parent pushes on every theme change
   if (e.data.type === 'ap-theme' && e.data.theme) {
     document.documentElement.setAttribute('data-theme', e.data.theme);
   }
 });
-
-// Ask the parent for our data right away, in parallel with the IndexedDB
-// read in loadAll(). Whichever answers first wins — if there's no
-// parent (page opened standalone), this simply gets no reply and the
-// IndexedDB path (loadAll / cacheWatcher.js) still works on its own.
-try { window.parent.postMessage({ type: 'ap-cache-request', key: _AP2_CACHE_KEY }, '*'); } catch (e) {}
 try { window.parent.postMessage({ type: 'ap-cache-request', key: _AP2_STORES_KEY }, '*'); } catch (e) {}
 
 /* ═══════════════════════════════════════════════════════
    INIT
 ═══════════════════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   _updateTabBarOverflow();
-  await loadAll();
+  // Same engine as Master: retry when the network returns and every 10 s while changes are waiting.
+  AP2Api.startRetry(() => _runOutbox(), () => _outbox.length > 0);
+  const sb = document.getElementById('sync-ind');
+  if (sb) sb.addEventListener('click', () => _runOutbox());
+  if (_outbox.length) _hadFail = true;      // left over from last session → confirm when it goes through
+  _updateSyncInd();
+  loadAll();
 });
 </script>
 </body>
