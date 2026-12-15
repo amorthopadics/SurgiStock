@@ -89,59 +89,75 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 .page {
   display: flex; flex-direction: column;
   width: 100%; height: 100%; max-height: 100dvh; min-height: 0;
-  padding: clamp(8px,2vw,20px) clamp(10px,2.5vw,22px);
+  padding: 0;
   overflow: hidden;
 }
 
-/* ══ Tab bar — hosts the tabs AND the active tab's search/filter toolbar,
-   all in one row that never wraps. The tabs strip scrolls horizontally if
-   needed; the toolbar area shrinks instead of scrolling so its dropdown
-   (email combobox) never gets clipped by a scroll container. ══ */
+/* ══ View bar — same header as Master: brand · capsule menu · the active tab's
+   search/filter toolbar · cache/sync icons. Full-width bar; on phones it wraps
+   (menu + icons on row 1, toolbar on row 2 — see RESPONSIVE). ══ */
 .tab-bar {
-  display: flex; align-items: center; gap: 14px;
-  border-bottom: 1.5px solid var(--border);
-  padding-bottom: 0; margin-bottom: 14px; flex-shrink: 0;
-  flex-wrap: nowrap;
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex-shrink: 0;
+  padding: 8px clamp(10px,2.5vw,22px);
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  margin-bottom: clamp(8px,1.6vw,14px);
 }
+.vb-brand {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0;
+  border-radius: var(--radius-lg); background: var(--accent-dim); color: var(--accent);
+  border: 1px solid var(--border); font-size: 16px;
+}
+/* Capsule menu (Master): icon-only tabs, the active one grows and shows its label */
 .tab-bar-tabs {
-  display: flex; align-items: center; gap: 4px; flex-shrink: 0;
-  overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
-  scrollbar-width: none; max-width: 60%;
+  display: flex; align-items: center; gap: 3px; flex-shrink: 0;
+  padding: 3px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg);
 }
-.tab-bar-tabs::-webkit-scrollbar { display: none; }
 .tab-btn {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 16px; border-radius: var(--radius) var(--radius) 0 0;
-  border: 1.5px solid transparent; border-bottom: none;
-  background: transparent; color: var(--text3);
-  font-family: var(--font); font-size: clamp(11px,1.2vw,13px); font-weight: 600;
-  cursor: pointer; transition: all .16s; white-space: nowrap;
-  position: relative; bottom: -1.5px; flex-shrink: 0;
-  /* min-height keeps every tab the same size whether or not it carries a
-     .tab-badge — an icon-only tab with no badge sibling has less inline
-     content than one with a badge, and without a floor here the two can
-     render at visibly different heights (badge-less tab collapsing small
-     enough to look broken/missing). */
-  min-height: var(--field-h); box-sizing: border-box;
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 34px; height: calc(var(--field-h) - 6px); padding: 0; gap: 0;
+  border: none; border-radius: var(--radius); background: transparent; color: var(--text2);
+  font-family: var(--font); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background .18s, color .18s, box-shadow .18s; -webkit-tap-highlight-color: transparent;
 }
-.tab-btn i { font-size: 16px; flex-shrink: 0; line-height: 1; }
-.tab-btn:hover { color: var(--text); background: var(--surface); }
-.tab-btn.active {
-  background: var(--surface); color: var(--accent);
-  border-color: var(--border); border-bottom-color: var(--surface);
+.tab-btn i { font-size: 15px; flex-shrink: 0; line-height: 1; }
+.tab-btn .tab-label {
+  max-width: 0; margin-left: 0; opacity: 0; overflow: hidden;
+  transition: max-width .28s ease, margin-left .28s ease, opacity .2s;
 }
+.tab-btn:not(.active):hover { background: var(--surface2); color: var(--text); }
+.tab-btn.active { flex: 0 0 auto; padding: 0 12px; background: var(--accent); color: #fff; box-shadow: 0 0 10px var(--accent-glow); }
+.tab-btn.active .tab-label { max-width: 150px; margin-left: 6px; opacity: 1; }
+/* count badge sits on the tab's corner so it stays visible on icon-only tabs */
 .tab-badge {
-  background: var(--amber-dim); color: var(--amber);
-  border: 1px solid rgba(227,179,65,.3);
-  border-radius: 100px; padding: 1px 7px; font-size: 10px; font-weight: 700;
-  font-family: var(--mono);
+  position: absolute; top: -6px; right: -6px; min-width: 15px; height: 15px; padding: 0 4px;
+  border-radius: 8px; background: var(--bg2); color: var(--amber); border: 1px solid rgba(227,179,65,.55);
+  font-family: var(--mono); font-size: 9px; font-weight: 700; line-height: 13px; text-align: center;
 }
-.tab-badge.accent { background: var(--accent-dim); color: var(--accent); border-color: rgba(88,166,255,.25); }
+.tab-badge.accent { color: var(--accent); border-color: rgba(88,166,255,.55); }
+.tab-badge.gray { color: var(--text2); border-color: var(--border2); }
+
+/* Icon buttons + cache / sync status icons (same as Master) */
+.ib { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0;
+  border-radius: var(--radius-lg); background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
+  font-size: 15px; line-height: 1; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.ib:hover { border-color: var(--accent); color: var(--accent); }
+.sync-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.cache-ind, .cache-ind:hover, .sync-ind, .sync-ind:hover { background: none; border: 0; box-shadow: none; }
+.cache-ind.ok { color: var(--teal); }
+.cache-ind.warn { color: var(--amber); }
+.cache-ind.err { color: var(--red); }
+.cache-ind.busy i, .sync-ind.busy > i { animation: spin 1s linear infinite; }
+.sync-ind { position: relative; color: var(--red); }
+.sync-ind .ping { position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
+.sync-ind .ping::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--red); animation: pingo 1.4s ease-out infinite; }
+.sync-ind .sync-n { position: absolute; bottom: -3px; right: -2px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px;
+  background: var(--red); color: #fff; font-size: 9px; line-height: 14px; text-align: center; font-family: var(--mono); }
+@keyframes pingo { 0% { transform: scale(1); opacity: .75 } 100% { transform: scale(3.2); opacity: 0 } }
 
 /* ── Toolbar area inside the tab bar — one .tt-panel per tab, only the
    active one shown. Overflow stays visible (not scroll) so the email
    combobox dropdown can open below it without being clipped. ── */
-.tab-bar-toolbar { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; padding: 5px 0; overflow: visible; }
+.tab-bar-toolbar { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; padding: 0; overflow: visible; }
 /* overflow-x:auto — when every icon (email/status/date/etc.) can't fit the
    available width, the row scrolls horizontally instead of squeezing icons
    into an overlapping, unreadable pile. The dropdown panels these icons
@@ -150,7 +166,8 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
    vertically is a non-issue — they render above everything regardless. */
 .tt-panel {
   display: none; align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap;
-  overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch;
+  padding: 3px; /* room for the 2px active ring + focus glow — overflow-x:auto would clip them otherwise */
+  overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
 }
 .tt-panel.active { display: flex; }
@@ -159,17 +176,8 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 .tt-panel::-webkit-scrollbar-track { background: transparent; }
 
 /* ══ Tab panels ══ */
-.tab-panel { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; overflow: hidden; }
+.tab-panel { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; overflow: hidden; padding: 0 clamp(10px,2.5vw,22px) clamp(8px,2vw,20px); }
 .tab-panel.active { display: flex; }
-
-/* ══ Section header ══ */
-.sec-header {
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 10px; margin-bottom: 12px; flex-shrink: 0;
-}
-.sec-title { font-size: clamp(13px,1.6vw,16px); font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.sec-title i { color: var(--accent); font-size: clamp(15px,2vw,19px); line-height: 1; }
-.sec-sub { font-size: clamp(10px,1.1vw,12px); color: var(--text3); margin-top: 2px; }
 
 /* ══ Table card ══ */
 .table-card {
@@ -695,39 +703,16 @@ tr.skeleton-row:hover td { background: transparent !important; }
 
 /* ── Mobile: tables become stacked cards ── */
 @media (max-width: 760px) {
-  .page { padding: 8px; }
+  .page { padding: 0; }
 
-  /* Tab bar + toolbar stay on ONE line at every width. The toolbar controls
-     are now all icon-sized (email combo collapses to icon-only, status is
-     an icon button group, action/date are icon triggers), so there's no
-     need to wrap or hide anything to make it fit — only the non-essential
-     record count drops, since it's not a button or a filter. */
-  /* Tabs + toolbar no longer scroll independently of each other (that read
-     as two zones fighting for space, tabs sliding one way while the
-     toolbar icons stayed put). The whole bar is now ONE scroll container;
-     both groups sit at their natural width and the row scrolls as a unit
-     if it doesn't fit, so left (tabs) and right (toolbar/filters) always
-     move and align together. */
-  .tab-bar {
-    gap: 6px; margin-bottom: 10px; padding-bottom: 2px; flex-wrap: nowrap;
-    overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
-    scrollbar-width: none; scroll-snap-type: x proximity;
-  }
-  .tab-bar::-webkit-scrollbar { display: none; }
-  .tab-bar-tabs {
-    flex: 0 0 auto; max-width: none; min-width: 0;
-    overflow: visible; /* scrolling now happens on .tab-bar itself */
-  }
-  .tab-btn {
-    flex: 0 0 auto; padding: 9px 12px; font-size: 11.5px;
-    border-radius: var(--radius); border-bottom: 1.5px solid transparent; bottom: 0;
-    min-height: var(--field-h); box-sizing: border-box; scroll-snap-align: start;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .tab-btn.active { border-bottom-color: var(--accent); }
-  .tab-btn i { font-size: 17px; }
-  .tab-btn .tab-label { display: none; }
-  .tab-btn .tab-badge { font-size: 9px; padding: 1px 5px; }
+  /* Header wraps like Master: brand drops, menu + cache icons stay on row 1,
+     the active tab's toolbar takes row 2 at full width (email box stays readable). */
+  .tab-bar { flex-wrap: wrap; gap: 6px; padding: 6px 8px; margin-bottom: 8px; }
+  .vb-brand { display: none; }
+  .tab-btn { padding: 0; }
+  .tab-btn.active { padding: 0 11px; font-size: 11.5px; }
+  .sync-btns { margin-left: auto; }
+  .tab-panel { padding: 0 8px 8px; }
 
   /* Table row action buttons only: icon-only (label stays in the DOM for
      screen readers + the title tooltip on tap-and-hold). Modal/drawer
@@ -740,16 +725,10 @@ tr.skeleton-row:hover td { background: transparent !important; }
   .data-table td.cell-action button { width: auto; }
   .data-table td.cell-action { justify-content: flex-end; }
 
-  .sec-header { margin-bottom: 10px; }
-
-  .tab-bar-toolbar { flex: 0 0 auto; min-width: 0; margin-left: auto; }
-  .tt-panel { gap: 5px; flex-wrap: nowrap; overflow: visible; }
-  .tt-search.combo { flex: 0 0 auto; width: var(--field-h); min-width: var(--field-h); }
-  .tt-search.combo .combo-trigger { padding: 0; justify-content: center; }
-  .tt-search.combo .combo-trigger-label { display: none; }
-  .tt-search.combo .combo-caret { display: none; }
+  .tab-bar-toolbar { order: 3; flex: 1 0 100%; justify-content: flex-start; }
+  .tab-bar-toolbar .tt-panel { width: 100%; gap: 5px; }
+  .tt-search.combo { flex: 1 1 auto; min-width: 0; max-width: none; }
   .tt-search.combo .combo-panel { width: min(260px, calc(100vw - 24px)); }
-  .tt-search.combo.email-active .email-dot { display: block; }
   .tt-count { display: none; }
 
   .table-wrap { overflow-x: hidden; }
@@ -802,6 +781,11 @@ tr.skeleton-row:hover td { background: transparent !important; }
   .toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 }
 
+@media (max-width: 380px) {
+  .tab-btn.active .tab-label { display: none; }
+  .tab-btn.active { flex-basis: 34px; padding: 0; }
+}
+
 @media (max-width: 420px) {
   .perm-fields, .perm-fields.three { grid-template-columns: 1fr; }
   .tab-btn span.tab-badge { margin-left: 2px; }
@@ -815,6 +799,7 @@ tr.skeleton-row:hover td { background: transparent !important; }
 
   <!-- Tab bar: tabs + the active tab's search/filter toolbar, one line -->
   <div class="tab-bar">
+    <div class="vb-brand" title="Request History & Activity Log"><i class="ti ti-history"></i></div>
     <div class="tab-bar-tabs">
       <button class="tab-btn active" data-tab="tab-history" title="Request History" onclick="switchTab('tab-history')">
         <i class="ti ti-history"></i> <span class="tab-label">Request History</span>
@@ -905,16 +890,14 @@ tr.skeleton-row:hover td { background: transparent !important; }
         <span class="tt-count" id="logs-count"></span>
       </div>
     </div>
+
+    <div class="sync-btns">
+      <button class="ib cache-ind warn" id="cache-ind" type="button" title="Loading…"><i class="ti ti-database"></i></button>
+    </div>
   </div>
 
   <!-- ══════ TAB: REQUEST HISTORY (approved + rejected, permanent) ══════ -->
   <div class="tab-panel active" id="tab-history">
-    <div class="sec-header">
-      <div>
-        <div class="sec-title"><i class="ti ti-history"></i> Request History</div>
-        <div class="sec-sub">Permanent record of every approved or rejected request, with rejection reasons.</div>
-      </div>
-    </div>
     <div class="table-card">
       <div class="table-wrap">
         <table class="data-table" style="grid-template-columns:16% 26% 13% 23% 22%;">
@@ -936,12 +919,6 @@ tr.skeleton-row:hover td { background: transparent !important; }
   </div>
   <!-- ══════ TAB: ACTIVITY LOG ══════ -->
   <div class="tab-panel" id="tab-logs">
-    <div class="sec-header">
-      <div>
-        <div class="sec-title"><i class="ti ti-list-details"></i> Activity Log</div>
-        <div class="sec-sub">Every approve, reject, and permission change — for audit purposes.</div>
-      </div>
-    </div>
     <div class="table-card">
       <div class="table-wrap">
         <table class="data-table" style="grid-template-columns:16% 20% 22% 22% 20%;">
@@ -974,74 +951,14 @@ tr.skeleton-row:hover td { background: transparent !important; }
 <script>
 'use strict';
 
-/* ═══════════════════════════════════════════════════════
-   GAS URL — only needed for write actions.
-   All READ data comes from the ap2_loginData IDB cache populated
-   by dataLayer.js exactly as ap2_employee does in allEmp.html.
-═══════════════════════════════════════════════════════ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycby1xzH0SFAhpN5DjoIquBP2XRYJBkLVjjf3xZ3xdgJ_lAMAkbK2Su3JJWvafM3YrsH3/exec'; // ← paste your GAS URL here (needed for saves only)
+/* Backend endpoint + session come from shared/api.js (window.AP2Api) — nothing to configure here. */
 
 /* ═══════════════════════════════════════════════════════
-   CACHE — via shared cacheWatcher.js, with a safe fallback
-   Ditto allEmp.html: if cacheWatcher.js fails to load or load in time
-   (blocked, 404, iPad caching a stale/broken copy, etc.) this page must
-   NOT throw and must NOT stop the rest of this script from running.
-   So: if AP2CacheWatcher isn't there, build a tiny local stand-in with
-   the same shape, using the page's own direct (timeout-guarded)
-   IndexedDB read as a fallback.
+   CACHE — the shared cache button (shared/cacheSync.js · AP2Cache) reads
+   IndexedDB, takes the portal's push, polls and colours the cache icon —
+   exactly as userPortal.html does. See the AP2Cache block below.
 ═══════════════════════════════════════════════════════ */
 const _AP2_CACHE_KEY = 'ap2_loginData';
-
-if (typeof window.AP2CacheWatcher === 'undefined') {
-  console.warn('[userAdmin] cacheWatcher.js did not load — using local fallback');
-  window.AP2CacheWatcher = (function () {
-    const _IDB_NAME = 'ap2_fleet_cache', _IDB_STORE = 'datasets';
-    let _conn = null;
-    function _open() {
-      if (_conn) return Promise.resolve(_conn);
-      return new Promise((res, rej) => {
-        let done = false;
-        const req = indexedDB.open(_IDB_NAME);
-        const t = setTimeout(() => { if (!done) { done = true; rej(new Error('idb-open-timeout')); } }, 2000);
-        req.onsuccess = e => { if (!done) { done = true; clearTimeout(t); _conn = e.target.result; res(_conn); } };
-        req.onerror   = e => { if (!done) { done = true; clearTimeout(t); rej(e.target.error); } };
-      });
-    }
-    return {
-      init() {},
-      subscribe() { return () => {}; }, // no cross-page notifications available in fallback mode
-      notifyNow() {},
-      getStatus() { return { healthy: false, mode: 'local-fallback', lastError: 'cacheWatcher.js not loaded' }; },
-      async readKey(key) {
-        try {
-          const db  = await _open();
-          if (!db.objectStoreNames.contains(_IDB_STORE)) {
-            // Store doesn't exist yet — cache hasn't been warmed in this
-            // browser session yet. That's normal, not an error.
-            return null;
-          }
-          const rec = await new Promise((res, rej) => {
-            const r = db.transaction(_IDB_STORE, 'readonly').objectStore(_IDB_STORE).get(key);
-            r.onsuccess = () => res(r.result || null);
-            r.onerror   = () => rej(r.error);
-          });
-          return (rec && rec.data) ? rec.data : null;
-        } catch (e) {
-          if (e && e.name === 'NotFoundError') return null; // store not created yet — normal
-          console.warn('[userAdmin] fallback read failed:', e.message);
-          return null;
-        }
-      }
-    };
-  })();
-}
-
-// Thin wrapper kept so the rest of this file doesn't need to change —
-// actual read lives centrally in cacheWatcher.js when it's available,
-// or in the fallback above when it isn't.
-async function _readCache() {
-  return AP2CacheWatcher.readKey(_AP2_CACHE_KEY);
-}
 
 /* ═══════════════════════════════════════════════════════
    MASTER DATA STORE — populated from IDB cache
@@ -1065,6 +982,9 @@ function _currentAdminEmail() {
 }
 
 let _cacheReady = false;
+
+// Learn who is logged in from the shared session handshake.
+try { if (window.AP2Api) AP2Api.onSession(se => { if (se && se.email) window._ap2CurrentAdmin = { email: se.email }; }); } catch (e) {}
 
 /* Module catalogue is derived entirely from the Permissions cache at runtime —
    see _buildDatasets() below. Nothing here is hardcoded: whatever unique
@@ -1230,39 +1150,14 @@ function _fmtDateTimeCell(raw) {
    All responses: { success:true } or { error:'message' }
 ═══════════════════════════════════════════════════════ */
 async function _gasPost(action, payload = {}) {
-  if (!GAS_URL) {
-    // No backend wired up yet — behave as a working mock so the flow is fully
-    // clickable/testable. Swap GAS_URL in once Code.gs is deployed and this
-    // branch stops being used automatically.
-    console.info(`[userAdmin] MOCK ${action}`, payload);
-    await new Promise(r => setTimeout(r, 250));
-    return { success: true, mock: true };
+  if (!window.AP2Api) throw new Error('shared/api.js did not load — reload the page');
+  try {
+    // AP2Api.post attaches sessionId + token, posts as text/plain (no CORS preflight)
+    // and throws on { success:false } or network failure.
+    return await AP2Api.post(action, payload);
+  } catch (err) {
+    throw new Error(AP2Api.errText(err && err.message));
   }
-  // Writes must be authenticated the same way reads are (see dataLayer.js
-  // _fetchFromServer): the backend authorizes based on sessionId + token,
-  // not on anything client-side, so both must ride along on every POST.
-  const creds = window.Auth && window.Auth.getCredentials ? window.Auth.getCredentials() : null;
-  if (!creds || !creds.sessionId || !creds.token) {
-    throw new Error('No valid session — please log in again');
-  }
-
-  const res = await fetch(GAS_URL, {
-    method: 'POST',
-    // IMPORTANT: do not set Content-Type: application/json here. That header
-    // makes the browser send a CORS preflight (OPTIONS) request first, and
-    // Apps Script web apps don't answer OPTIONS — the whole call gets blocked
-    // with a CORS error before your code even runs. text/plain is a "simple
-    // request" that skips preflight entirely. doPost() still reads the raw
-    // body via e.postData.contents and JSON.parses it, so nothing on the
-    // Code.gs side needs to change.
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, sessionId: creds.sessionId, token: creds.token, ...payload }),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  if (data.error) throw new Error(data.error);
-  if (data.status === 'error') throw new Error(data.msg || 'Unknown backend error');
-  return data;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1352,58 +1247,44 @@ function _buildDatasets() {
   CATEGORY_ORDER = [...new Set(_datasets.map(d => d.category))];
 }
 
-/* Used ONLY for the very first paint — nothing is on screen yet, so a
-   brief skeleton here is fine (there's nothing to blink relative to). */
-async function loadAll() {
-  const alreadyHaveData = _cacheReady;
-
-  // Only show skeletons if the screen is genuinely empty. If the parent's
-  // push already rendered good data (a faster path than this IndexedDB
-  // read), don't blink it away with a loading state.
-  if (!alreadyHaveData) _renderAllSkeletons();
-
-  if (await _tryApplyCache()) return;
-
-  // First read came back empty. This page's script re-runs from scratch
-  // every time it's re-mounted (e.g. switching to another portal tab and
-  // back), which means this exact race replays every single time: the
-  // cache can still be a moment away from being (re)written when our very
-  // first read fires. A single empty read here is NOT proof there's no
-  // data — ditto the 2-strike guard _applyFromIDB() already uses for the
-  // same reason. So: keep the skeleton up and retry a few times instead
-  // of instantly flashing "no cache" over data that's about to arrive.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    await new Promise(r => setTimeout(r, 300 + attempt * 200));
-    if (_cacheReady) return; // arrived via parent postMessage or cacheWatcher meanwhile
-    if (await _tryApplyCache()) return;
-  }
-
-  // Checked LIVE here — not the alreadyHaveData snapshot taken before the
-  // retries — because the parent's postMessage reply can set _cacheReady
-  // true at any point while we were retrying.
-  if (!_cacheReady) _showNoCacheNotice();
+/* First paint: skeleton until the shared cache (AP2Cache) delivers data. */
+function loadAll() {
+  if (!_cacheReady) _renderAllSkeletons();
+  cache.start();
 }
 
-/* Single read-and-apply attempt, shared by the initial load and its
-   retries. Returns true if it successfully applied real data. */
-async function _tryApplyCache() {
+function _renderAll() {
+  renderLoginReqs(); renderHistory(); renderUsers(); renderPermissionsSheet(); renderLogs();
+}
+
+/* The shared cache button (IndexedDB read · portal push · polling · lock · colours) is shared/cacheSync.js.
+   It is Specs-oriented, so we hand it a `pick` that recognises the loginData payload and wraps it as one "row".
+   Its data key defaults to ap2_specsData / localStorage.master_cache_key (shared with Master) — we pin ours
+   for the single create() call so Master's setting is never touched. This page only reads, so nothing is ever pending. */
+const _pickLogin = d => (d && typeof d === 'object' && !Array.isArray(d) &&
+  (Array.isArray(d.Users) || Array.isArray(d.Permissions) || Array.isArray(d.LoginReq))) ? [d] : null;
+
+const cache = (function () {
+  const orig = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (k) { return k === 'master_cache_key' ? _AP2_CACHE_KEY : orig.apply(this, arguments); };
   try {
-    const data = await _readCache();
-    if (data) {
-      _cacheReady = true;
-      _normaliseState(data);
-      renderLoginReqs();
-      renderHistory();
-      renderUsers();
-      renderPermissionsSheet();
-      renderLogs();
-      return true;
-    }
-  } catch (err) {
-    console.error('[userAdmin] loadAll error:', err);
-  }
-  return false;
-}
+    return AP2Cache.create({
+      indicator   : 'cache-ind',
+      pick        : _pickLogin,
+      title       : n => 'Up to date · ' + n + ' records',
+      toast       : (m, t) => toast(m, t),
+      hasPending  : () => false,
+      onPending   : () => {},
+      hasLocalData: () => (_state.loginReqs || []).length + (_state.logs || []).length > 0,
+      onRows      : rows => {
+        _normaliseState(rows[0]);
+        _cacheReady = true;
+        _renderAll();
+        return (_state.loginReqs || []).length + (_state.logs || []).length;
+      },
+    });
+  } finally { Storage.prototype.getItem = orig; }
+})();
 
 /* ═══════════════════════════════════════════════════════
    SKELETON / EMPTY STATES
@@ -2488,114 +2369,22 @@ function toast(msg, type = 'success') {
   _toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
 }
 
-/* ═══════════ SILENT REFRESH — every update AFTER the first paint goes through here.
-   No skeleton wipe unless data is genuinely gone — so nothing blinks.
-   Subscribed to cacheWatcher.js, which fires this on ANY of:
-     - this page's own fast poll detecting a change or deletion
-     - an instant notifyNow() call from wherever the data was written
-     - a broadcast relayed down from the parent shell (index.html)
-   ════════════════════════════════════════════════════════════════════════ */
-let _emptyReadStreak = 0; // guards against one flaky/transient empty read wiping good data
-async function _applyFromIDB() {
-  try {
-    const data = await _readCache();
-    if (data) {
-      _emptyReadStreak = 0;
-      _cacheReady = true;
-      _normaliseState(data);
-      renderLoginReqs();
-      renderHistory();
-      renderUsers();
-      renderPermissionsSheet();
-      renderLogs();
-    } else if (_cacheReady) {
-      // Don't trust a single empty read — iPad's IndexedDB reads can be
-      // flaky/transient. Only treat it as a genuine deletion after seeing
-      // it twice in a row.
-      _emptyReadStreak++;
-      if (_emptyReadStreak >= 2) {
-        _cacheReady = false;
-        _showNoCacheNotice();
-        _emptyReadStreak = 0;
-      }
-    }
-  } catch (e) {
-    console.warn('[userAdmin] silent refresh error:', e.message);
-  }
-}
-
-try {
-  AP2CacheWatcher.init();
-  AP2CacheWatcher.subscribe(() => { _applyFromIDB(); });
-} catch (e) {
-  console.warn('[userAdmin] cacheWatcher wiring failed, continuing without live updates:', e.message);
-}
-
-/* Listen for messages from parent index.html
-   ── PRIMARY data path on this page: the parent (index.html) already has
-   a working push system that has nothing to do with cacheWatcher.js:
-     - 'ap-cache-preload' : parent proactively pushes ALL cached datasets
-                            the moment they're ready (from its own memory
-                            — no IndexedDB read needed here at all)
-     - 'ap-cache-ready'   : parent's direct reply to our 'ap-cache-request'
-     - 'ap-cache-updated' : parent says something changed — ask it again
-   This sidesteps iPad's IndexedDB flakiness entirely for the common case
-   (page running inside the app). cacheWatcher.js / IndexedDB reads remain
-   as the fallback for when this page is opened standalone (no parent). */
+/* Messages from the parent shell.
+   The loginData cache is handled entirely by AP2Cache (shared/cacheSync.js).
+   Here we only keep the theme in sync. */
 window.addEventListener('message', (e) => {
   if (!e.data) return;
-
-  // Parent proactively pushed everything it has — take our slice directly.
-  if (e.data.type === 'ap-cache-preload' && e.data.datasets) {
-    const data = e.data.datasets[_AP2_CACHE_KEY];
-    if (data) {
-      _cacheReady = true;
-      _normaliseState(data);
-      renderLoginReqs();
-      renderHistory();
-      renderUsers();
-      renderPermissionsSheet();
-      renderLogs();
-    }
-  }
-
-  // Parent's direct reply to our own ap-cache-request below.
-  if (e.data.type === 'ap-cache-ready' && e.data.key === _AP2_CACHE_KEY) {
-    const data = e.data.data;
-    if (data) {
-      _cacheReady = true;
-      _normaliseState(data);
-      renderLoginReqs();
-      renderHistory();
-      renderUsers();
-      renderPermissionsSheet();
-      renderLogs();
-    }
-  }
-
-  // Parent says something changed somewhere — ask it for our dataset again.
-  if (e.data.type === 'ap-cache-updated') {
-    try { window.parent.postMessage({ type: 'ap-cache-request', key: _AP2_CACHE_KEY }, '*'); } catch (err) {}
-  }
-
-  // Instant theme sync — parent pushes on every theme change
   if (e.data.type === 'ap-theme' && e.data.theme) {
     document.documentElement.setAttribute('data-theme', e.data.theme);
   }
 });
 
-// Ask the parent for our data right away, in parallel with the IndexedDB
-// read in loadAll(). Whichever answers first wins — if there's no
-// parent (page opened standalone), this simply gets no reply and the
-// IndexedDB path (loadAll / cacheWatcher.js) still works on its own.
-try { window.parent.postMessage({ type: 'ap-cache-request', key: _AP2_CACHE_KEY }, '*'); } catch (e) {}
-
 /* ═══════════════════════════════════════════════════════
    INIT
 ═══════════════════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   _updateTabBarOverflow();
-  await loadAll();
+  loadAll();
 });
 </script>
 </body>
