@@ -718,6 +718,16 @@ tr.skeleton-row:hover td { background: transparent !important; }
 .badge-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
 body.cache-off #act-save-btn, body.cache-off #pd-save-btn { opacity: .5; }
 
+/* Header toolbar: the email combo is ALWAYS an icon button (all screen sizes) so menu · icons · cache
+   stay on ONE row; the picker panel still opens full width. A dot shows when an email is selected. */
+.tt-search.combo { flex: 0 0 auto; width: var(--field-h); min-width: var(--field-h); max-width: var(--field-h); }
+.tt-search.combo .combo-trigger { padding: 0; justify-content: center; gap: 0; }
+.tt-search.combo .combo-trigger > i { position: static; transform: none; font-size: 15px; color: var(--text2); }
+.tt-search.combo .combo-trigger-label, .tt-search.combo .combo-caret { display: none; }
+.tt-search.combo.email-active .email-dot { display: block; }
+.tt-search.combo.email-active .combo-trigger { border-color: var(--accent); }
+.tt-search.combo .combo-panel, .combo-panel { width: min(260px, calc(100vw - 16px)); }
+
 /* ═══════════════════════════════════════════════════════
    RESPONSIVE
 ═══════════════════════════════════════════════════════ */
@@ -733,10 +743,8 @@ body.cache-off #act-save-btn, body.cache-off #pd-save-btn { opacity: .5; }
 @media (max-width: 760px) {
   .page { padding: 0; }
 
-  /* Header wraps like Master: brand drops, menu + cache icons stay on row 1,
-     the active tab's toolbar takes row 2 at full width (email box stays readable). */
-  .tab-bar { flex-wrap: wrap; gap: 6px; padding: 6px 8px; margin-bottom: 8px; }
-  .vb-brand { display: none; }
+  /* Header stays on ONE row at every width: brand · menu · icon toolbar · cache icon. */
+  .tab-bar { gap: 6px; padding: 6px 8px; margin-bottom: 8px; }
   .tab-btn { padding: 0; }
   .tab-btn.active { padding: 0 11px; font-size: 11.5px; }
   .sync-btns { margin-left: auto; }
@@ -749,12 +757,10 @@ body.cache-off #act-save-btn, body.cache-off #pd-save-btn { opacity: .5; }
   .data-table td.cell-action .tb-btn { padding: 8px; gap: 0; justify-content: center; }
   .data-table td.cell-action .tb-btn.sm { padding: 7px; }
 
-  .tab-bar-toolbar { order: 3; flex: 1 0 100%; justify-content: flex-start; }
-  .tab-bar-toolbar .tt-panel { width: 100%; gap: 5px; }
+  .tab-bar-toolbar .tt-panel { gap: 5px; }
   .tt-search { flex: 1 1 auto; min-width: 60px; max-width: none; }
   .tt-search input { padding-left: 26px; }
   .tt-search i { left: 8px; font-size: 12.5px; }
-  .tt-search.combo { flex: 1 1 auto; min-width: 0; max-width: none; }
   /* Width capped here as a fallback; actual on-screen position is
      computed in JS (_positionComboPanel) since the panel is now
      viewport-fixed rather than positioned against this ancestor. */
@@ -817,9 +823,14 @@ body.cache-off #act-save-btn, body.cache-off #pd-save-btn { opacity: .5; }
   .toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 600px) {
   .tab-btn.active .tab-label { display: none; }
   .tab-btn.active { flex-basis: 34px; padding: 0; }
+}
+
+@media (max-width: 480px) {
+  .vb-brand { display: none; }
+  .tab-bar { gap: 5px; padding: 6px; }
 }
 
 @media (max-width: 420px) {
@@ -835,7 +846,7 @@ body.cache-off #act-save-btn, body.cache-off #pd-save-btn { opacity: .5; }
 
   <!-- Tab bar: tabs + the active tab's search/filter toolbar, one line -->
   <div class="tab-bar">
-    <div class="vb-brand" title="User Portal"><i class="ti ti-user-shield"></i></div>
+    <div class="vb-brand" title="User Portal"><i class="ti ti-shield"></i></div>
     <div class="tab-bar-tabs">
       <button class="tab-btn active" data-tab="tab-loginreq" title="Requests Portal" onclick="switchTab('tab-loginreq')">
         <i class="ti ti-mail-check"></i> <span class="tab-label">Requests Portal</span>

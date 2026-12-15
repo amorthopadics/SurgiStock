@@ -690,6 +690,16 @@ tr.skeleton-row:hover td { background: transparent !important; }
 .perm-row-fields input:disabled, .perm-row-fields select:disabled { opacity: .45; cursor: not-allowed; }
 .perm-card-wrap { display: flex; flex-direction: column; gap: 6px; }
 
+/* Header toolbar: the email combo is ALWAYS an icon button (all screen sizes) so menu · icons · cache
+   stay on ONE row; the picker panel still opens full width. A dot shows when an email is selected. */
+.tt-search.combo { flex: 0 0 auto; width: var(--field-h); min-width: var(--field-h); max-width: var(--field-h); }
+.tt-search.combo .combo-trigger { padding: 0; justify-content: center; gap: 0; }
+.tt-search.combo .combo-trigger > i { position: static; transform: none; font-size: 15px; color: var(--text2); }
+.tt-search.combo .combo-trigger-label, .tt-search.combo .combo-caret { display: none; }
+.tt-search.combo.email-active .email-dot { display: block; }
+.tt-search.combo.email-active .combo-trigger { border-color: var(--accent); }
+.tt-search.combo .combo-panel, .combo-panel { width: min(260px, calc(100vw - 16px)); }
+
 /* ═══════════════════════════════════════════════════════
    RESPONSIVE
 ═══════════════════════════════════════════════════════ */
@@ -705,10 +715,8 @@ tr.skeleton-row:hover td { background: transparent !important; }
 @media (max-width: 760px) {
   .page { padding: 0; }
 
-  /* Header wraps like Master: brand drops, menu + cache icons stay on row 1,
-     the active tab's toolbar takes row 2 at full width (email box stays readable). */
-  .tab-bar { flex-wrap: wrap; gap: 6px; padding: 6px 8px; margin-bottom: 8px; }
-  .vb-brand { display: none; }
+  /* Header stays on ONE row at every width: brand · menu · icon toolbar · cache icon. */
+  .tab-bar { gap: 6px; padding: 6px 8px; margin-bottom: 8px; }
   .tab-btn { padding: 0; }
   .tab-btn.active { padding: 0 11px; font-size: 11.5px; }
   .sync-btns { margin-left: auto; }
@@ -725,9 +733,7 @@ tr.skeleton-row:hover td { background: transparent !important; }
   .data-table td.cell-action button { width: auto; }
   .data-table td.cell-action { justify-content: flex-end; }
 
-  .tab-bar-toolbar { order: 3; flex: 1 0 100%; justify-content: flex-start; }
-  .tab-bar-toolbar .tt-panel { width: 100%; gap: 5px; }
-  .tt-search.combo { flex: 1 1 auto; min-width: 0; max-width: none; }
+  .tab-bar-toolbar .tt-panel { gap: 5px; }
   .tt-search.combo .combo-panel { width: min(260px, calc(100vw - 24px)); }
   .tt-count { display: none; }
 
@@ -781,9 +787,14 @@ tr.skeleton-row:hover td { background: transparent !important; }
   .toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 600px) {
   .tab-btn.active .tab-label { display: none; }
   .tab-btn.active { flex-basis: 34px; padding: 0; }
+}
+
+@media (max-width: 480px) {
+  .vb-brand { display: none; }
+  .tab-bar { gap: 5px; padding: 6px; }
 }
 
 @media (max-width: 420px) {
