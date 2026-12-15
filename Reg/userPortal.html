@@ -168,18 +168,19 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 }
 .tab-btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
-  flex: 0 0 34px; height: calc(var(--field-h) - 6px); padding: 0; gap: 0;
+  flex: 0 0 34px; min-width: 34px; height: calc(var(--field-h) - 6px); padding: 0; gap: 0;
   border: none; border-radius: var(--radius); background: transparent; color: var(--text2);
   font-family: var(--font); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
   transition: background .18s, color .18s, box-shadow .18s; -webkit-tap-highlight-color: transparent;
 }
 .tab-btn i { font-size: 15px; flex-shrink: 0; line-height: 1; }
+.tab-bar-tabs.measuring, .tab-bar-tabs.measuring * { transition: none !important; }
 .tab-btn .tab-label {
   max-width: 0; margin-left: 0; opacity: 0; overflow: hidden;
   transition: max-width .28s ease, margin-left .28s ease, opacity .2s;
 }
 .tab-btn:not(.active):hover { background: var(--surface2); color: var(--text); }
-.tab-btn.active { flex: 0 0 auto; padding: 0 12px; background: var(--accent); color: #fff; box-shadow: 0 0 10px var(--accent-glow); }
+.tab-btn.active { flex: 1 1 auto; padding: 0 12px; background: var(--accent); color: #fff; box-shadow: 0 0 10px var(--accent-glow); }
 .tab-btn.active .tab-label { max-width: 150px; margin-left: 6px; opacity: 1; }
 /* count badge sits on the tab's corner so it stays visible on icon-only tabs */
 .tab-badge {
@@ -846,7 +847,7 @@ body.cache-off #act-save-btn, body.cache-off #pd-save-btn { opacity: .5; }
 
   <!-- Tab bar: tabs + the active tab's search/filter toolbar, one line -->
   <div class="tab-bar">
-    <div class="vb-brand" title="User Portal"><i class="ti ti-shield"></i></div>
+    <div class="vb-brand" title="User Portal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><rect x="9.500" y="10.500" width="5" height="4" rx="1"/><path d="M10.500 10.500V9a1.500 1.500 0 0 1 3 0v1.500"/></svg></div>
     <div class="tab-bar-tabs">
       <button class="tab-btn active" data-tab="tab-loginreq" title="Requests Portal" onclick="switchTab('tab-loginreq')">
         <i class="ti ti-mail-check"></i> <span class="tab-label">Requests Portal</span>
@@ -2268,6 +2269,28 @@ function _updateTabBarOverflow() {
   });
 }
 window.addEventListener('resize', _updateTabBarOverflow);
+
+/* Menu width is locked to its widest state (longest tab label active), so the capsule never
+   resizes when another tab is selected — only the highlight moves. */
+function _lockMenuWidth() {
+  const nav = document.querySelector('.tab-bar-tabs'); if (!nav) return;
+  const btns = Array.from(nav.querySelectorAll('.tab-btn'));
+  const cur = btns.find(b => b.classList.contains('active'));
+  nav.style.width = '';
+  nav.classList.add('measuring');
+  let max = 0;
+  btns.forEach(b => {
+    btns.forEach(x => x.classList.toggle('active', x === b));
+    max = Math.max(max, nav.getBoundingClientRect().width);
+  });
+  btns.forEach(x => x.classList.toggle('active', x === cur));
+  nav.getBoundingClientRect();
+  nav.classList.remove('measuring');
+  nav.style.width = Math.ceil(max) + 'px';
+}
+_lockMenuWidth();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(_lockMenuWidth);
+let _lockMenuT; window.addEventListener('resize', () => { clearTimeout(_lockMenuT); _lockMenuT = setTimeout(_lockMenuWidth, 120); });
 document.querySelectorAll('.tab-bar-tabs, .tt-panel').forEach(el => el.addEventListener('scroll', () => {
   el.classList.toggle('has-overflow', Math.ceil(el.scrollLeft) + el.clientWidth < el.scrollWidth - 1);
 }));
