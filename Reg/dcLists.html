@@ -588,7 +588,7 @@ function zTo(s,cx,cy){s=Math.min(8,Math.max(1,s));const k=s/Z.s;Z.x=cx-(cx-Z.x)*
 const zCtr=()=>{const r=zst().getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
 function zBy(f,e){const[cx,cy]=zCtr();zTo(Z.s*f,e?e.clientX-cx:0,e?e.clientY-cy:0)}
 function zReset(){Z.s=1;Z.x=Z.y=0;zApply()}
-function openPv(t,items,i){pv={t,items,i:i||0};drawPv();$('ov-pv').classList.add('open')}
+function openPv(t,items,i,id){pv={t,items,i:i||0,id};drawPv();$('ov-pv').classList.add('open')}
 function closePv(){$('ov-pv').classList.remove('open');$('pv-st').innerHTML='';PT.clear();PG=null}
 function drawPv(){const it=pv.items[pv.i];if(!it)return;$('pv-t').textContent=pv.t+' · '+it.label;$('pv-n').textContent=(pv.i+1)+'/'+pv.items.length;
   const o=$('ov-pv');o.classList.remove('noz');o.classList.toggle('one',pv.items.length<2);Z.s=1;Z.x=Z.y=0;PT.clear();PG=null;
@@ -603,12 +603,19 @@ async function getFile(it,title){const src=it.src;let f=FILES.get(src);if(f)retu
   if(!/^data:/.test(src)){if(!m)throw new Error('Photo not available');url=(await AP2Api.post('dcPhoto',{fileId:m[1]})).dataUrl}
   const b=await(await fetch(url)).blob();f=new File([b],(title+'_'+it.label).replace(/[^\w-]+/g,'_')+'.'+(b.type.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:b.type});FILES.set(src,f);return f}
 function download(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+/* short message that travels with the photo — read at tap time, so it shows the latest status */
+function shareText(){const r=recs.find(x=>x.id===pv.id);if(!r)return'';
+  const done=r.status==='Checked In',line=(l,v)=>v?l+': '+v:'';
+  return['*DC '+r.dc+'*','Status: '+(done?'Picked Up':'Pickup Pending'),line('Hospital',r.hosp),line('Doctor',r.doc),line('Received By',r.recvBy),line('Out On',r.outOn&&fmt(r.outOn)),
+    ...(done?[line('Returned By',r.retBy),line('In On',r.inOn&&fmt(r.inOn)),line('Picked By',r.updBy)]:[line('Delivered By',r.outBy)])].filter(Boolean).join('\n')}
 async function sendFile(f){
-  if(navigator.canShare&&navigator.canShare({files:[f]})){
-    try{await navigator.share({files:[f]});return}
+  const text=shareText(),data=text?{files:[f],text}:{files:[f]};
+  if(navigator.canShare&&navigator.canShare(data)){
+    try{await navigator.share(data);return}
     catch(e){if(e&&e.name==='AbortError')return;
       if(e&&e.name==='NotAllowedError')return showToast('Photo is ready — tap Share again','success')}}   // the fetch outlasted the tap
-  download(f);showToast('Photo downloaded','success')}
+  download(f);let copied=false;if(text)try{await navigator.clipboard.writeText(text);copied=true}catch(e){}
+  showToast(copied?'Photo downloaded · message copied, paste it with the photo':'Photo downloaded','success')}
 $('pv-share').onclick=async()=>{const it=pv.items[pv.i];let f=FILES.get(it.src);
   if(f)return sendFile(f);
   if(shBusy)return;shBusy=true;shBtn('Preparing…',true);
@@ -630,7 +637,7 @@ $('pv-zi').onclick=()=>zBy(1.4);$('pv-zo').onclick=()=>zBy(1/1.4);$('pv-zf').onc
     if(k==='Escape')closePv();else if(k==='ArrowLeft'&&many)$('pv-p').click();else if(k==='ArrowRight'&&many)$('pv-n2').click();else if(k==='+'||k==='=')zBy(1.4);else if(k==='-')zBy(1/1.4);else if(k==='0')zReset()});
   window.addEventListener('resize',()=>{zClamp();zApply()})})();
 const media=r=>[r.dcPh&&{label:'Check-Out DC Photo',src:r.dcPh},r.itPh&&{label:'Check-Out Item Photo',src:r.itPh},r.retDc&&{label:'Check-In DC Photo',src:r.retDc},r.retIt&&{label:'Check-In Item Photo',src:r.retIt},...r.atts.map(a=>({label:a.n||a.name||'File',src:a.u||a.url,pdf:/pdf/i.test(a.m||a.mime||'')}))].filter(x=>x&&x.src);
-function pvRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const m=media(r);if(!m.length)return showToast('No photos or files saved','error');openPv('DC '+r.dc,m,0)}
+function pvRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const m=media(r);if(!m.length)return showToast('No photos or files saved','error');openPv('DC '+r.dc,m,0,r.id)}
 
 /* ═══ BARCODE SCANNER — live camera (native BarcodeDetector where the browser has it, ZXing otherwise) + still-photo fallback ═══ */
 const Scan=(()=>{
@@ -809,7 +816,7 @@ const phb=(r,f,l,ic)=>r[f]?`<button class="btn sm ico" data-ph="${esc(r.id)}:${f
 const outPh=r=>'<span class="nw">'+phb(r,'dcPh','Check-Out DC photo','ti-file-invoice')+phb(r,'itPh','Check-Out Item photo','ti-package')+'</span>';
 const inPh=r=>'<span class="nw">'+phb(r,'retDc','Check-In DC photo','ti-file-invoice')+phb(r,'retIt','Check-In Item photo','ti-package')+'</span>';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const[id,f]=b.dataset.ph.split(':'),r=recs.find(x=>x.id===id);if(!r||!r[f])return;
-  const L={dcPh:'Check-Out DC Photo',itPh:'Check-Out Item Photo',retDc:'Check-In DC Photo',retIt:'Check-In Item Photo'};openPv('DC '+r.dc,[{label:L[f],src:r[f]}],0)});
+  const L={dcPh:'Check-Out DC Photo',itPh:'Check-Out Item Photo',retDc:'Check-In DC Photo',retIt:'Check-In Item Photo'};openPv('DC '+r.dc,[{label:L[f],src:r[f]}],0,r.id)});
 const files=r=>{const n=media(r).length;return n?`<button class="btn sm" data-view="${esc(r.id)}"><i class="ti ti-photo"></i>${n}</button>`:'<span class="dim">—</span>'};
 function tbl(head,body,foot){return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="12" class="empty">${loaded?'Nothing here':'Loading…'}</td></tr>`}</tbody>${foot||''}</table></div>`}
 function bar(k,n){return `<div class="bar"><input data-q="${k}" value="${esc(q[k])}" placeholder="Search DC, hospital, doctor, person…"/>${k==='act'?'<button type="button" class="btn pri sm keep" data-scanin title="Scan a DC barcode to check it in"><i class="ti ti-scan"></i>Scan to check-in</button>':''}<span class="sp"></span><span class="dim">${n} item(s)</span></div>`}
