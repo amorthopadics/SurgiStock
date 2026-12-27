@@ -594,20 +594,27 @@ function drawPv(){const it=pv.items[pv.i];if(!it)return;$('pv-t').textContent=pv
   const o=$('ov-pv');o.classList.remove('noz');o.classList.toggle('one',pv.items.length<2);Z.s=1;Z.x=Z.y=0;PT.clear();PG=null;
   $('pv-st').innerHTML=`<img src="${esc(it.src)}" alt="${esc(it.label)}" draggable="false"/>`;
   zApply();prepShare()}
-/* the file is fetched when the photo opens, so the tap on Share can open the share sheet straight away */
-const FILES=new Map();let shFile=null;
+/* nothing is requested when a photo opens — the file is fetched (and permission checked) only when Share is tapped */
+const FILES=new Map();let shBusy=false;
 const shBtn=(t,off)=>{const b=$('pv-share');b.disabled=off;b.querySelector('span').textContent=t};
-async function prepShare(){const it=pv.items[pv.i],src=it.src;shFile=null;shBtn('Preparing…',true);
-  try{let f=FILES.get(src);
-    if(!f){let url=src;const m=/[?&]id=([\w-]+)/.exec(src)||/\/d\/([\w-]+)/.exec(src);
-      if(!/^data:/.test(src)){if(!m)throw new Error('Photo not available');url=(await AP2Api.post('dcPhoto',{fileId:m[1]})).dataUrl}
-      const b=await(await fetch(url)).blob();f=new File([b],(pv.t+'_'+it.label).replace(/[^\w-]+/g,'_')+'.'+(b.type.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:b.type});FILES.set(src,f)}
-    if(pv.items[pv.i]!==it)return;shFile=f;shBtn('Share',false)}
-  catch(e){if(pv.items[pv.i]!==it)return;shBtn('Retry',false);showToast('Could not prepare the photo: '+e.message,'error')}}
+function prepShare(){const it=pv.items[pv.i];shBtn(shBusy?'Preparing…':'Share',shBusy&&!FILES.has(it.src))}
+async function getFile(it,title){const src=it.src;let f=FILES.get(src);if(f)return f;
+  let url=src;const m=/[?&]id=([\w-]+)/.exec(src)||/\/d\/([\w-]+)/.exec(src);
+  if(!/^data:/.test(src)){if(!m)throw new Error('Photo not available');url=(await AP2Api.post('dcPhoto',{fileId:m[1]})).dataUrl}
+  const b=await(await fetch(url)).blob();f=new File([b],(title+'_'+it.label).replace(/[^\w-]+/g,'_')+'.'+(b.type.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:b.type});FILES.set(src,f);return f}
 function download(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
-$('pv-share').onclick=async()=>{if(!shFile)return prepShare();
-  if(navigator.canShare&&navigator.canShare({files:[shFile]})){try{await navigator.share({files:[shFile]});return}catch(e){if(e&&e.name==='AbortError')return}}
-  download(shFile);showToast('Photo downloaded','success')};
+async function sendFile(f){
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return}
+    catch(e){if(e&&e.name==='AbortError')return;
+      if(e&&e.name==='NotAllowedError')return showToast('Photo is ready — tap Share again','success')}}   // the fetch outlasted the tap
+  download(f);showToast('Photo downloaded','success')}
+$('pv-share').onclick=async()=>{const it=pv.items[pv.i];let f=FILES.get(it.src);
+  if(f)return sendFile(f);
+  if(shBusy)return;shBusy=true;shBtn('Preparing…',true);
+  try{f=await getFile(it,pv.t)}catch(e){showToast('Could not share the photo: '+e.message,'error')}
+  shBusy=false;prepShare();
+  if(f&&$('ov-pv').classList.contains('open')&&pv.items[pv.i]===it)await sendFile(f)};
 $('pv-p').onclick=()=>{pv.i=(pv.i-1+pv.items.length)%pv.items.length;drawPv()};$('pv-n2').onclick=()=>{pv.i=(pv.i+1)%pv.items.length;drawPv()};
 $('pv-zi').onclick=()=>zBy(1.4);$('pv-zo').onclick=()=>zBy(1/1.4);$('pv-zf').onclick=zReset;$('pv-x').onclick=closePv;
 (function(){const st=$('pv-st');let tap=0;
