@@ -541,7 +541,7 @@ function joinRows(rows){const m=new Map();
 const Feed={async read(){const j=await AP2Api.get('dcList');recs=joinRows(j.rows||[]).map(mapRow);loaded=true;render()},refreshFromServer(){return this.read()}};
 async function post(a,p){
   const action={addCheckOut:'dcCheckOut',checkInItem:'dcCheckIn'}[a];if(!action)throw new Error('Unknown action');
-  try{return await AP2Api.post(action,p)}catch(e){throw new Error(AP2Api.errText(e.message))}}
+  try{const j=await AP2Api.post(action,p);if(j.success!==true)throw new Error(j.error||j.msg||'The server did not confirm the save');return j}catch(e){throw new Error(AP2Api.errText(e.message))}}
 const active=()=>recs.filter(r=>r.status==='Checked Out'),done=()=>recs.filter(r=>r.status==='Checked In');
 const isLate=r=>r.status==='Checked Out'&&r.exp&&new Date(r.exp)<new Date();
 const findActive=dc=>active().find(r=>norm(r.dc)===norm(dc));
