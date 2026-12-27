@@ -360,6 +360,8 @@ html:has(.scan.open),html:has(.scan.open) body{overflow:hidden}
 .scan .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}.scan .btn:hover{background:rgba(255,255,255,.2);color:#fff}
 .scan .btn.on{background:#e3b341;border-color:#e3b341;color:#000}
 .scan .btn.x{background:#c62828;border-color:#e5484d}
+.seg.sub{margin-top:8px}#seg-d,#timew{display:none}#timew{margin-top:8px;max-width:420px}#timew i{color:var(--red);font-style:normal}
+.pvfs .pvsh,.pvfs .pvsh:hover{background:#25d366;border-color:#25d366;color:#04230f;font-weight:700}.pvfs .pvsh:disabled{opacity:.5}
 </style>
 <!-- same shared cache layer as Bills (Master-sheet cache → Hospital / Doctor lists) -->
 <script src="https://amorthopadics.github.io/SurgiStock/shared/cacheWatcher.js?v=1"></script>
@@ -375,6 +377,7 @@ html:has(.scan.open),html:has(.scan.open) body{overflow:hidden}
   <div class="vb-brand" title="Check-In / Check-Out"><i class="ti ti-arrows-exchange"></i></div>
   <div class="tab-nav tabs-fixed" id="tabs"></div>
   <span class="sp"></span>
+  <button class="ib sync-ind" id="sync-ind" type="button" style="display:none"><i class="ti ti-cloud-upload"></i><span class="ping"></span><b class="sync-n">0</b></button>
   <button class="ib cache-ind warn" id="cache-ind" type="button" title="Loading…"><i class="ti ti-database"></i></button>
 </div>
 <div class="wrap">
@@ -394,7 +397,10 @@ html:has(.scan.open),html:has(.scan.open) body{overflow:hidden}
           <div class="grid2 hd"><div class="field"><label>Hospital <span class="opt">or doctor</span></label><div class="dlc ic"><i class="ti ti-building-hospital lead"></i><input id="f-h" placeholder="Hospital" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div><div class="field"><label>Doctor <span class="opt">or hospital</span></label><div class="dlc ic"><i class="ti ti-stethoscope lead"></i><input id="f-d" placeholder="Doctor" autocomplete="off"/><button type="button" class="dlc-arrow" tabindex="-1" aria-label="Show list"></button></div></div></div>
         </div>
         <div class="sec m"><i class="ti ti-clock-hour-4"></i>Expected return <i style="color:var(--red);font-style:normal">*</i><span id="due"></span></div>
-        <div class="seg" id="seg"><button type="button" data-h="3">3h</button><button type="button" data-h="6">6h</button><button type="button" data-h="12">12h</button><button type="button" data-h="24">24h</button><button type="button" data-h="m"><i class="ti ti-calendar-time"></i>Manual</button></div>
+        <div class="seg" id="unit"><button type="button" data-u="h">Hours</button><button type="button" data-u="d">Days</button><button type="button" data-u="m"><i class="ti ti-calendar-time"></i> Manual</button></div>
+        <div class="seg sub" id="seg-h"><button type="button" data-n="3">3h</button><button type="button" data-n="6">6h</button><button type="button" data-n="12">12h</button><button type="button" data-n="24">24h</button></div>
+        <div class="seg sub" id="seg-d"><button type="button" data-n="1">1D</button><button type="button" data-n="2">2D</button><button type="button" data-n="4">4D</button><button type="button" data-n="7">7D</button></div>
+        <div id="timew"><label for="f-time">Return time <i>*</i></label><input type="time" id="f-time"/></div>
         <div id="manw"><input type="datetime-local" id="f-exp" aria-label="Expected return date and time"/></div>
       </div>
       <div class="colR">
@@ -463,6 +469,7 @@ html:has(.scan.open),html:has(.scan.open) body{overflow:hidden}
   <div class="pvbar"><i class="ti ti-eye"></i><span class="pvt" id="pv-t"></span><span class="sp"></span>
     <div class="pvg pvnav"><button type="button" class="btn sm ico" id="pv-p" title="Previous" aria-label="Previous"><i class="ti ti-chevron-left"></i></button><span class="pvn" id="pv-n"></span><button type="button" class="btn sm ico" id="pv-n2" title="Next" aria-label="Next"><i class="ti ti-chevron-right"></i></button></div>
     <div class="pvg pvzm"><button type="button" class="btn sm ico" id="pv-zo" title="Zoom out" aria-label="Zoom out"><i class="ti ti-zoom-out"></i></button><span class="pvn" id="pv-z">100%</span><button type="button" class="btn sm ico" id="pv-zi" title="Zoom in" aria-label="Zoom in"><i class="ti ti-zoom-in"></i></button><button type="button" class="btn sm ico" id="pv-zf" title="Fit to screen" aria-label="Fit to screen"><i class="ti ti-arrows-minimize"></i></button></div>
+    <button type="button" class="btn keep pvsh" id="pv-share" disabled><i class="ti ti-share"></i><span>Share</span></button>
     <button type="button" class="btn pvx" id="pv-x" aria-label="Close preview"><i class="ti ti-x"></i>Close</button></div>
   <div class="pvst" id="pv-st"></div>
 </div>
@@ -538,7 +545,7 @@ function joinRows(rows){const m=new Map();
     const h=both?p[0]:type==='Hospital'?name:'',d=both?p.slice(1).join(' | '):type==='Doctor'?name:'',u=b||a;
     return [id,a[1],h,d,a[5],a[9],a[8],b?'Checked In':'Checked Out',a[11],a[10],phUrl(a[6]),phUrl(a[7]),[],
       b?b[5]:'',b?b[11]:'',b?b[10]:'',u[11],u[10],b?b[8]:'',b?phUrl(b[6]):'',b?phUrl(b[7]):'']})}
-const Feed={async read(){const j=await AP2Api.get('dcList');recs=joinRows(j.rows||[]).map(mapRow);loaded=true;render()},refreshFromServer(){return this.read()}};
+const Feed={async read(){const j=await AP2Api.get('dcList');server=joinRows(j.rows||[]).map(mapRow);loaded=true;rebuild();render()},refreshFromServer(){return this.read()}};
 async function post(a,p){
   const action={addCheckOut:'dcCheckOut',checkInItem:'dcCheckIn'}[a];if(!action)throw new Error('Unknown action');
   try{const j=await AP2Api.post(action,p);if(j.success!==true)throw new Error(j.error||j.msg||'The server did not confirm the save');return j}catch(e){throw new Error(AP2Api.errText(e.message))}}
@@ -584,10 +591,23 @@ function zReset(){Z.s=1;Z.x=Z.y=0;zApply()}
 function openPv(t,items,i){pv={t,items,i:i||0};drawPv();$('ov-pv').classList.add('open')}
 function closePv(){$('ov-pv').classList.remove('open');$('pv-st').innerHTML='';PT.clear();PG=null}
 function drawPv(){const it=pv.items[pv.i];if(!it)return;$('pv-t').textContent=pv.t+' · '+it.label;$('pv-n').textContent=(pv.i+1)+'/'+pv.items.length;
-  const o=$('ov-pv'),s=it.src,m=/\/file\/d\/([^/?]+)/.exec(s)||/[?&]id=([^&]+)/.exec(s),web=/^https?:/.test(s);
-  o.classList.toggle('noz',web||!!it.pdf);o.classList.toggle('one',pv.items.length<2);Z.s=1;Z.x=Z.y=0;PT.clear();PG=null;
-  $('pv-st').innerHTML=web?`<iframe src="${m?'https://drive.google.com/file/d/'+m[1]+'/preview':esc(s)}" allow="autoplay"></iframe><a class="btn sm pvlink" target="_blank" rel="noopener" href="${esc(s)}"><i class="ti ti-external-link"></i>Open in Drive</a>`:it.pdf?`<iframe src="${s}"></iframe>`:`<img src="${s}" alt="${esc(it.label)}" draggable="false"/>`;
-  zApply()}
+  const o=$('ov-pv');o.classList.remove('noz');o.classList.toggle('one',pv.items.length<2);Z.s=1;Z.x=Z.y=0;PT.clear();PG=null;
+  $('pv-st').innerHTML=`<img src="${esc(it.src)}" alt="${esc(it.label)}" draggable="false"/>`;
+  zApply();prepShare()}
+/* the file is fetched when the photo opens, so the tap on Share can open the share sheet straight away */
+const FILES=new Map();let shFile=null;
+const shBtn=(t,off)=>{const b=$('pv-share');b.disabled=off;b.querySelector('span').textContent=t};
+async function prepShare(){const it=pv.items[pv.i],src=it.src;shFile=null;shBtn('Preparing…',true);
+  try{let f=FILES.get(src);
+    if(!f){let url=src;const m=/[?&]id=([\w-]+)/.exec(src)||/\/d\/([\w-]+)/.exec(src);
+      if(!/^data:/.test(src)){if(!m)throw new Error('Photo not available');url=(await AP2Api.post('dcPhoto',{fileId:m[1]})).dataUrl}
+      const b=await(await fetch(url)).blob();f=new File([b],(pv.t+'_'+it.label).replace(/[^\w-]+/g,'_')+'.'+(b.type.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:b.type});FILES.set(src,f)}
+    if(pv.items[pv.i]!==it)return;shFile=f;shBtn('Share',false)}
+  catch(e){if(pv.items[pv.i]!==it)return;shBtn('Retry',false);showToast('Could not prepare the photo: '+e.message,'error')}}
+function download(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+$('pv-share').onclick=async()=>{if(!shFile)return prepShare();
+  if(navigator.canShare&&navigator.canShare({files:[shFile]})){try{await navigator.share({files:[shFile]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  download(shFile);showToast('Photo downloaded','success')};
 $('pv-p').onclick=()=>{pv.i=(pv.i-1+pv.items.length)%pv.items.length;drawPv()};$('pv-n2').onclick=()=>{pv.i=(pv.i+1)%pv.items.length;drawPv()};
 $('pv-zi').onclick=()=>zBy(1.4);$('pv-zo').onclick=()=>zBy(1/1.4);$('pv-zf').onclick=zReset;$('pv-x').onclick=closePv;
 (function(){const st=$('pv-st');let tap=0;
@@ -658,31 +678,58 @@ const Scan=(()=>{
   return{open:start,close,get active(){return open}}
 })();
 
+/* ═══ BACKGROUND SAVE (as in Receipts): the row shows at once, the sheet and Drive are updated behind.
+   The queue lives in IndexedDB because photos are too large for localStorage. ═══ */
+let server=[],PEND=[],flushing=null,idbBad=false;
+const NETERR=/network|fetch|offline|timeout|timed out|load failed|connection|failed to|unexpected token|valid json/i,SESERR=/session|logged in/i;
+const qDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('dc_queue',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function qIO(val){const db=await qDB();return new Promise((res,rej)=>{const tx=db.transaction('kv',val?'readwrite':'readonly'),st=tx.objectStore('kv'),r=val?st.put(val,'pend'):st.get('pend');tx.oncomplete=()=>{db.close();res(r.result)};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error)}})}
+const savePend=()=>{updateSyncInd();return qIO(PEND).catch(()=>{idbBad=true})};
+function updateSyncInd(){const e=$('sync-ind'),n=PEND.length;e.style.display=n?'':'none';e.querySelector('.sync-n').textContent=n;e.title=n?n+' waiting to upload — click to retry':''}
+function apply(list,op){const p=op.data;
+  if(op.k==='out'){if(!list.some(r=>r.id===op.id))list.unshift(Object.assign(mapRow([op.id,p.dc,p.hospital,p.doctor,p.receivedBy,p.expectedReturn,p.notes,'Checked Out',op.at,'',p.dcPhoto,p.itemPhoto,[],'','','',op.at,'']),{pending:true}))}
+  else{const x=list.find(r=>r.id===op.id);if(x&&x.status==='Checked Out')Object.assign(x,{status:'Checked In',retBy:p.returnedBy,inOn:op.at,updOn:op.at,retNote:p.notes,retDc:p.dcPhoto,retIt:p.itemPhoto,pending:true})}}
+function rebuild(){recs=server.map(r=>({...r}));PEND.filter(o=>!o.err).forEach(o=>apply(recs,o))}
+const drop=op=>{const i=PEND.indexOf(op);if(i>-1)PEND.splice(i,1)};
+function flush(){if(flushing)return flushing;
+  flushing=(async()=>{const ind=$('sync-ind');let op;ind.classList.add('busy');
+    try{while((op=PEND.find(o=>!o.err))){
+      const s=server.find(r=>r.id===op.id);
+      if(s&&(op.k==='out'||s.status==='Checked In')){drop(op);await savePend();showToast('DC '+op.dc+' is already in the sheet','success');continue}
+      try{await post(op.k==='out'?'addCheckOut':'checkInItem',op.k==='out'?{record:op.data}:op.data);
+        apply(server,op);server.forEach(r=>delete r.pending);drop(op);await savePend();rebuild();render();
+        showToast((op.k==='out'?'Check-out':'Check-in')+' saved to the sheet — DC '+op.dc,'success')}
+      catch(e){const m=e.message;
+        if(/already checked in/i.test(m)){drop(op);await savePend();showToast('DC '+op.dc+' was already checked in','error');continue}
+        if(NETERR.test(m)||SESERR.test(m)||!navigator.onLine){showToast('DC '+op.dc+' is kept on this device and will retry: '+m,'error');break}
+        op.err=m;PEND.filter(o=>o!==op&&o.id===op.id).forEach(drop);await savePend();showToast('Not saved — DC '+op.dc+': '+m,'error')}}}
+    finally{ind.classList.remove('busy');updateSyncInd();rebuild();render();restore()}
+    Feed.read().catch(()=>{})})().finally(()=>{flushing=null});
+  return flushing}
+/* a refused save goes back into its form (photos included) as soon as that form is free */
+function restore(){const op=PEND.find(o=>o.err);if(!op)return;const p=op.data;
+  if(op.k==='out'){if($('f-dc').value||shots.dc||shots.it)return;
+    [['f-dc',p.dc],['f-h',p.hospital],['f-d',p.doctor],['f-rb',p.receivedBy],['f-note',p.notes]].forEach(([i,v])=>$(i).value=v);
+    shots.dc=p.dcPhoto;shots.it=p.itemPhoto;unit='m';$('f-exp').value=locIn(new Date(p.expectedReturn));drawExp();tab='out'}
+  else{if(ci.id||shots.rdc||shots.rit||!recs.some(r=>r.id===op.id&&r.status==='Checked Out'))return;
+    ci.id=op.id;$('in-by').value=p.returnedBy;$('in-note').value=p.notes;shots.rdc=p.dcPhoto;shots.rit=p.itemPhoto;tab='in'}
+  drop(op);savePend();drawShots();render()}
+const queue=(k,id,dc,data)=>{PEND.push({k,id,dc,data,at:new Date().toISOString()});savePend();rebuild();render();flush()};
+
 /* ═══ CHECK-OUT ═══ */
-let saving=false;
-async function checkOut(){
-  if(saving)return;
+function checkOut(){
   const dc=$('f-dc').value.trim(),h=$('f-h').value.trim(),d=$('f-d').value.trim(),rb=$('f-rb').value.trim(),note=$('f-note').value.trim();
-  const miss=!dc?'DC Number':(!h&&!d)?'Hospital or Doctor (at least one)':!rb?'Received By':!expDate()?'Expected Return':!shots.dc?'DC Photo':!shots.it?'Item Photo':'';
+  const miss=!dc?'DC Number':(!h&&!d)?'Hospital or Doctor (at least one)':!rb?'Received By':!expDate()?(unit==='d'&&expN.d?'Return time':'Expected Return'):!shots.dc?'DC Photo':!shots.it?'Item Photo':'';
   if(miss)return showToast(miss+' is required','error');
-  if(expMan&&expDate()<=new Date())return showToast('Expected return must be in the future','error');
-  const exp=(expMan?expDate():new Date(Date.now()+expH*36e5)).toISOString();   // preset = moment of check-out + hours · manual = chosen date/time
+  const due=expDate();if(due<=new Date())return showToast('Expected return must be in the future','error');
   if(h&&!hospitals().some(x=>norm(x)===norm(h)))return showToast('Choose the Hospital from the list','error');
   if(d&&!doctors().some(x=>norm(x)===norm(d)))return showToast('Choose the Doctor from the list','error');
   if(!loaded)return showToast('Still loading — please wait a moment','error');
-  saving=true;$('b-save').disabled=true;
-  try{await Feed.refreshFromServer().catch(()=>{});                       // fresh copy before the duplicate check
-    if(findActive(dc))throw new Error('DC '+dc+' is already checked out — check it in first');
-    let t=Date.now(),id=tsId(t);const used=new Set(recs.map(r=>r.id));while(used.has(id))id=tsId(++t);
-    const rec={id,dc,hospital:h,doctor:d,receivedBy:rb,expectedReturn:exp,notes:note,dcPhoto:shots.dc,itemPhoto:shots.it};
-    showToast('Saving & uploading photos…');
-    await post('addCheckOut',{record:rec});
-    const loc=mapRow([id,dc,h,d,rb,exp,note,'Checked Out',new Date().toISOString(),'',shots.dc,shots.it,[],'','','',new Date().toISOString(),'']);
-    recs.unshift(loc);render();clearForm();showToast('Checked out — DC '+dc,'success');setTab('act');
-    Feed.refreshFromServer().catch(()=>{});                                  // replace optimistic row with the server copy (Updated On/By filled by backend)
-  }catch(e){showToast('Not saved: '+e.message,'error')}
-  saving=false;$('b-save').disabled=false}
-function clearForm(){['f-dc','f-h','f-d','f-rb','f-note'].forEach(i=>$(i).value='');shots.dc=shots.it='';$('f-exp').value='';setExp(0);drawShots();dcHint()}
+  if(findActive(dc))return showToast('DC '+dc+' is already checked out — check it in first','error');
+  let t=Date.now(),id=tsId(t);const used=new Set(recs.map(r=>r.id));while(used.has(id))id=tsId(++t);
+  const rec={id,dc,hospital:h,doctor:d,receivedBy:rb,expectedReturn:due.toISOString(),notes:note,dcPhoto:shots.dc,itemPhoto:shots.it};
+  clearForm();queue('out',id,dc,rec);setTab('act');showToast('Checked out — DC '+dc+' · uploading…','success')}
+function clearForm(){['f-dc','f-h','f-d','f-rb','f-note'].forEach(i=>$(i).value='');shots.dc=shots.it='';resetExp();drawShots();dcHint();setTimeout(restore)}
 /* live status under the DC number: new · already out (jump straight to Check-In) · seen before */
 function dcHint(){const e=$('f-dchint');if(!e)return;const v=$('f-dc').value.trim();
   if(!v||!loaded){e.className='dchint';e.innerHTML='';return}
@@ -738,18 +785,13 @@ $('in-by').addEventListener('input',drawSteps);
 $('in-same').onclick=()=>{const r=ciRec();if(r){$('in-by').value=r.recvBy;drawSteps()}};
 $('in-cancel').onclick=()=>{ci.id='';resetIn();inMsg(null);drawIn()};
 $('in-rescan').onclick=()=>{ci.id='';resetIn();inMsg(null);drawIn();startScanIn()};
-$('in-go').onclick=async()=>{
+$('in-go').onclick=()=>{
   const r=ciRec();if(!r)return showToast('Scan a DC first','error');
   const by=$('in-by').value.trim(),nt=$('in-note').value.trim();
   const miss=!by?'Returned By':!shots.rdc?'DC Photo':!shots.rit?'Item Photo':'';if(miss)return showToast(miss+' is required for Check-In','error');
-  const b=$('in-go');if(b.disabled)return;b.disabled=true;
-  try{await Feed.refreshFromServer().catch(()=>{});
-    const x=recs.find(y=>y.id===r.id);if(!x||x.status!=='Checked Out')throw new Error('Already checked in');
-    showToast('Saving check-in…');await post('checkInItem',{id:x.id,returnedBy:by,notes:nt,dcPhoto:shots.rdc,itemPhoto:shots.rit});
-    const now=new Date().toISOString();Object.assign(x,{status:'Checked In',retBy:by,inOn:now,updOn:now,retNote:nt,retDc:shots.rdc,retIt:shots.rit});      // same record, photos/attachments untouched
-    ci.id='';resetIn();inMsg('ok','DC '+x.dc+' checked in successfully. Scan the next DC when you are ready.');render();showToast('Checked in — DC '+x.dc,'success');Feed.refreshFromServer().catch(()=>{});
-  }catch(e){showToast('Not saved: '+e.message,'error')}
-  b.disabled=false};
+  const data={id:r.id,returnedBy:by,notes:nt,dcPhoto:shots.rdc,itemPhoto:shots.rit};
+  ci.id='';resetIn();inMsg('ok','DC '+r.dc+' checked in — uploading in the background. Scan the next DC when you are ready.');
+  queue('in',r.id,r.dc,data);showToast('Checked in — DC '+r.dc+' · uploading…','success')};
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)$(c.dataset.close).classList.remove('open');
   const i=e.target.closest('[data-in]');if(i)openIn(i.dataset.in);const v=e.target.closest('[data-view]');if(v)pvRec(v.dataset.view);
   const g=e.target.closest('[data-goin]');if(g)ciLoad(g.dataset.goin);const sc=e.target.closest('[data-scanin]');if(sc){setTab('in');startScanIn()}});
@@ -766,12 +808,12 @@ function tbl(head,body,foot){return `<div class="tw"><table><thead><tr>${head}</
 function bar(k,n){return `<div class="bar"><input data-q="${k}" value="${esc(q[k])}" placeholder="Search DC, hospital, doctor, person…"/>${k==='act'?'<button type="button" class="btn pri sm keep" data-scanin title="Scan a DC barcode to check it in"><i class="ti ti-scan"></i>Scan to check-in</button>':''}<span class="sp"></span><span class="dim">${n} item(s)</span></div>`}
 function rActive(){const L=active().filter(r=>mm(r,q.act)).sort((a,b)=>b.outOn.localeCompare(a.outOn));
   return bar('act',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Expected</th><th>Notes</th><th></th>',
-   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${esc(r.recvBy)}</td><td><div class="nw">${fmt(r.outOn)}${outPh(r)}</div><div class="dim">${esc(r.outBy)}</div></td>
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}${r.pending?' <span class="badge b-out">Uploading…</span>':''}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${esc(r.recvBy)}</td><td><div class="nw">${fmt(r.outOn)}${outPh(r)}</div><div class="dim">${esc(r.outBy)}</div></td>
    <td>${fmt(r.exp)} ${isLate(r)?'<span class="badge b-late">Overdue</span>':''}</td><td>${esc(r.note)}</td>
    <td><button class="btn sm grn" data-in="${esc(r.id)}" title="Check-In"><i class="ti ti-login"></i>Check-In</button></td></tr>`).join(''))}
 function rDone(){const L=done().filter(r=>mm(r,q.done)).sort((a,b)=>b.inOn.localeCompare(a.inOn));
   return bar('done',L.length)+tbl('<th>DC</th><th>Hospital</th><th>Doctor</th><th>Received By</th><th>Out On</th><th>Returned By</th><th>In On</th><th>Return Notes</th><th>Updated</th>',
-   L.map(r=>`<tr><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${esc(r.recvBy)}</td><td><div class="nw">${fmt(r.outOn)}${outPh(r)}</div></td><td>${esc(r.retBy)}</td><td><div class="nw">${fmt(r.inOn)}${inPh(r)}</div></td><td>${esc(r.retNote)}</td>
+   L.map(r=>`<tr><td class="mono">${esc(r.dc)}${r.pending?' <span class="badge b-out">Uploading…</span>':''}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${esc(r.recvBy)}</td><td><div class="nw">${fmt(r.outOn)}${outPh(r)}</div></td><td>${esc(r.retBy)}</td><td><div class="nw">${fmt(r.inOn)}${inPh(r)}</div></td><td>${esc(r.retNote)}</td>
    <td>${fmt(r.updOn)}<div class="dim">${esc(r.updBy)}</div></td></tr>`).join(''))}
 function rSum(){const m=new Map();recs.forEach(r=>{const k=r.hosp||'—',o=m.get(k)||{h:k,out:0,inn:0,act:0,late:0};o.out++;if(r.status==='Checked In')o.inn++;else{o.act++;if(isLate(r))o.late++}m.set(k,o)});
   const L=[...m.values()].sort((a,b)=>b.act-a.act||a.h.localeCompare(b.h)),T=L.reduce((t,o)=>({out:t.out+o.out,inn:t.inn+o.inn,act:t.act+o.act,late:t.late+o.late}),{out:0,inn:0,act:0,late:0});
@@ -791,22 +833,34 @@ function render(){
 $('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t)setTab(t.dataset.t)};
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.q;if(!k)return;q[k]=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('[data-q="'+k+'"]');if(n){n.focus();n.setSelectionRange(pos,pos)}});
 
-let expH=0,expMan=false;
+let unit='h',expN={h:0,d:0};
 const fmtDue=d=>d.toLocaleString('en-GB',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
 const locIn=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes());
-function expDate(){if(expMan){const v=$('f-exp').value;if(!v)return null;const d=new Date(v);return isNaN(d)?null:d}return expH?new Date(Date.now()+expH*36e5):null}
-function drawExp(){document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.h==='m'?expMan:(!expMan&&+b.dataset.h===expH)));
-  $('manw').classList.toggle('on',expMan);const d=expDate();$('due').textContent=d?'Due '+fmtDue(d):''}
-function setExp(h){expMan=false;expH=h;drawExp()}
-function setManual(){expMan=true;expH=0;const f=$('f-exp');f.min=locIn(new Date());if(!f.value)f.value=locIn(new Date(Date.now()+36e5));drawExp();f.focus()}
-$('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.h==='m'?setManual():setExp(+b.dataset.h)};
+function expDate(){
+  if(unit==='m'){const v=$('f-exp').value;if(!v)return null;const d=new Date(v);return isNaN(d)?null:d}
+  const n=expN[unit];if(!n)return null;
+  if(unit==='h')return new Date(Date.now()+n*36e5);
+  const t=$('f-time').value;if(!t)return null;const[h,m]=t.split(':').map(Number),d=new Date();d.setDate(d.getDate()+n);d.setHours(h,m,0,0);return d}
+function drawExp(){document.querySelectorAll('#unit button').forEach(b=>b.classList.toggle('on',b.dataset.u===unit));
+  ['h','d'].forEach(u=>{const e=$('seg-'+u);e.style.display=unit===u?'flex':'none';e.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===expN[u]))});
+  $('timew').style.display=unit==='d'&&expN.d?'block':'none';
+  $('manw').classList.toggle('on',unit==='m');const d=expDate();$('due').textContent=d?'Due '+fmtDue(d):''}
+function resetExp(){unit='h';expN={h:0,d:0};$('f-exp').value=$('f-time').value='';drawExp()}
+$('unit').onclick=e=>{const b=e.target.closest('button');if(!b)return;unit=b.dataset.u;
+  if(unit==='m'){const f=$('f-exp');f.min=locIn(new Date());if(!f.value)f.value=locIn(new Date(Date.now()+36e5))}drawExp();if(unit==='m')$('f-exp').focus()};
+['h','d'].forEach(u=>$('seg-'+u).onclick=e=>{const b=e.target.closest('button');if(!b)return;expN[u]=+b.dataset.n;drawExp();if(u==='d'&&!$('f-time').value)$('f-time').focus()});
+$('f-time').oninput=$('f-time').onchange=drawExp;
 $('f-exp').oninput=$('f-exp').onchange=drawExp;
-setInterval(()=>{if(expH&&!expMan)drawExp()},60000);
+setInterval(()=>{if(unit==='h'&&expN.h)drawExp()},60000);
+drawExp();
 cache.start();
 drawShots();render();
 Feed.read().catch(e=>showToast('Could not load records: '+e.message,'error'));
 setInterval(()=>{Feed.read().catch(()=>{})},60000);
-AP2Api.onSession(()=>Feed.read().catch(()=>{}));
+AP2Api.onSession(()=>{Feed.read().catch(()=>{});flush()});
+$('sync-ind').onclick=()=>{flush()};
+window.addEventListener('beforeunload',e=>{if(idbBad&&PEND.length){e.preventDefault();e.returnValue=''}});
+qIO().then(v=>{PEND=(v||[]).concat(PEND)}).catch(()=>{idbBad=true}).then(()=>{updateSyncInd();rebuild();render();AP2Api.startRetry(()=>flush(),()=>PEND.some(o=>!o.err));restore()});
 </script>
 </body>
 </html>
