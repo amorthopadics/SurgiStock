@@ -360,7 +360,17 @@ html:has(.scan.open),html:has(.scan.open) body{overflow:hidden}
 .scan .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}.scan .btn:hover{background:rgba(255,255,255,.2);color:#fff}
 .scan .btn.on{background:#e3b341;border-color:#e3b341;color:#000}
 .scan .btn.x{background:#c62828;border-color:#e5484d}
-.dl{display:inline-flex;gap:2px;margin:2px 8px 2px 0}.seg.sub{margin-top:8px}#seg-d,#timew{display:none}#timew{margin-top:8px;max-width:420px}#timew i{color:var(--red);font-style:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{display:inline-flex;align-items:stretch;height:30px;border:1px solid var(--border2);border-radius:8px;overflow:hidden;background:var(--bg);white-space:nowrap}
+.pview{display:inline-flex;align-items:center;gap:6px;padding:0 10px;background:none;border:0;color:var(--text2);font:600 12px var(--font);cursor:pointer}.pview:hover{background:var(--accent-dim);color:var(--accent)}
+.pchip.gone{align-items:center;gap:6px;padding:0 10px;border-style:dashed;background:none;color:var(--text3);font:600 12px var(--font)}
+.dbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 13px;border-radius:8px;border:1px solid rgba(248,81,73,.45);background:rgba(248,81,73,.08);color:var(--red);font:600 12.5px var(--font);white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}
+.dbtn i{font-size:15px}.dbtn:hover{background:rgba(248,81,73,.18);border-color:var(--red)}.dbtn:disabled{opacity:.4;cursor:default}
+.dbtn.pdel{height:auto;width:30px;padding:0;border:0;border-left:1px solid var(--border2);border-radius:0;background:none}.dbtn.pdel:hover{background:rgba(248,81,73,.18)}
+.dbtn.armed,.dbtn.armed:hover{background:#c62828;border-color:#e5484d;color:#fff;animation:armblink .8s ease-in-out infinite}
+@keyframes armblink{50%{background:#f85149;box-shadow:0 0 0 4px rgba(248,81,73,.3)}}
+@media(prefers-reduced-motion:reduce){.dbtn.armed{animation:none}}
+.seg.sub{margin-top:8px}#seg-d,#timew{display:none}#timew{margin-top:8px;max-width:420px}#timew i{color:var(--red);font-style:normal}
 .pvfs .pvsh,.pvfs .pvsh:hover{background:#25d366;border-color:#25d366;color:#04230f;font-weight:700}.pvfs .pvsh:disabled{opacity:.5}
 </style>
 <!-- same shared cache layer as Bills (Master-sheet cache → Hospital / Doctor lists) -->
@@ -844,14 +854,22 @@ const fileId=u=>(/[?&]id=([\w-]+)/.exec(u)||[])[1];
 const pics=r=>PHF.map(([f])=>fileId(r[f])).filter(Boolean);
 const picked=new Set();let delinking=false;
 const delList=()=>oldDone().filter(r=>mm(r,q.del)).sort((a,b)=>a.inOn.localeCompare(b.inOn));
-function rDel(){const L=delList(),sel=L.filter(r=>picked.has(r.id)&&pics(r).length),nAll=L.reduce((n,r)=>n+pics(r).length,0),nSel=sel.reduce((n,r)=>n+pics(r).length,0),off=c=>c&&!delinking?'':'disabled';
-  const cell=r=>PHF.map(([f,l])=>r[f]==='Delinked'?`<span class="dim dl"><i class="ti ti-unlink"></i> ${l} delinked</span>`:fileId(r[f])?`<span class="dl nw"><button class="btn sm keep" data-ph="${esc(r.id)}:${f}" title="View">${l}</button><button class="btn sm ico" data-dl1="${fileId(r[f])}" title="Delete this photo" aria-label="Delete ${l} photo" ${off(1)}><i class="ti ti-trash"></i></button></span>`:'').join('');
-  return `<div class="bar"><input data-q="del" value="${esc(q.del)}" placeholder="Search DC, hospital, doctor, person…"/><button type="button" class="btn sm keep" data-dlsel ${off(nSel)}><i class="ti ti-unlink"></i> ${delinking?'Deleting…':'Delink selected ('+nSel+')'}</button><button type="button" class="btn sm keep" data-dlall ${off(nAll)}><i class="ti ti-trash"></i> Delink all (${nAll})</button><span class="sp"></span><span class="dim">Returned 30+ days ago · ${L.length} item(s)</span></div>`+
+/* two taps: the first arms the button (blinks red), the second deletes. It disarms after 4 s or on any other tap. */
+let armed=null,armT=0;
+function disarm(){clearTimeout(armT);if(armed){armed=null;render()}}
+function tapDel(key,ids){
+  if(delinking||!ids.length)return;
+  if(armed&&armed.key===key){if(Date.now()-armed.at<350)return;const a=armed.ids;disarm();return delink(a)}   // a double-click is not a confirmation
+  clearTimeout(armT);armed={key,ids,at:Date.now()};armT=setTimeout(disarm,4000);render()}
+function dbtn(key,cls,icon,text,off,title){const on=armed&&armed.key===key;
+  return `<button type="button" class="dbtn keep ${cls}${on?' armed':''}" data-del="${esc(key)}" title="${on?'Tap again to delete':title}" aria-label="${on?'Tap again to delete':title}" ${off?'disabled':''}><i class="ti ${on?'ti-alert-triangle':icon}"></i>${text?`<span aria-live="polite">${on?'Confirm delete':text}</span>`:''}</button>`}
+function rDel(){const L=delList(),nAll=L.reduce((n,r)=>n+pics(r).length,0),nSel=L.filter(r=>picked.has(r.id)).reduce((n,r)=>n+pics(r).length,0);
+  const cell=r=>'<div class="chips">'+PHF.map(([f,l])=>r[f]==='Delinked'?`<span class="pchip gone"><i class="ti ti-unlink"></i>${l}</span>`:fileId(r[f])?`<span class="pchip"><button type="button" class="pview keep" data-ph="${esc(r.id)}:${f}" title="View ${l} photo"><i class="ti ti-eye"></i>${l}</button>${dbtn('one:'+fileId(r[f]),'pdel','ti-trash','',delinking,'Delete '+l+' photo')}</span>`:'').join('')+'</div>';
+  return `<div class="bar"><input data-q="del" value="${esc(q.del)}" placeholder="Search DC, hospital, doctor, person…"/>${dbtn('sel','soft','ti-unlink',delinking?'Deleting…':'Delink selected ('+nSel+')',delinking||!nSel,'Delete the photos of the ticked DCs')}${dbtn('all','soft','ti-trash','Delink all ('+nAll+')',delinking||!nAll,'Delete every photo listed')}<span class="sp"></span><span class="dim">Returned 30+ days ago · ${L.length} item(s)</span></div>`+
    tbl('<th><input type="checkbox" data-pickall aria-label="Select all"/></th><th>DC</th><th>Hospital</th><th>Doctor</th><th>In On</th><th>Photos</th><th></th>',
-   L.map(r=>{const n=pics(r).length;return `<tr><td>${n?`<input type="checkbox" data-pick="${esc(r.id)}" aria-label="Select DC ${esc(r.dc)}" ${picked.has(r.id)?'checked':''}/>`:''}</td><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${fmt(r.inOn)}</td><td>${cell(r)}</td><td>${n?`<button class="btn sm keep" data-dlrow="${esc(r.id)}" ${off(1)}><i class="ti ti-unlink"></i> Delink</button>`:'<span class="badge b-out">Delinked</span>'}</td></tr>`}).join(''))}
+   L.map(r=>{const n=pics(r).length;return `<tr><td>${n?`<input type="checkbox" data-pick="${esc(r.id)}" aria-label="Select DC ${esc(r.dc)}" ${picked.has(r.id)?'checked':''}/>`:''}</td><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${fmt(r.inOn)}</td><td>${cell(r)}</td><td>${n?dbtn('row:'+r.id,'soft','ti-unlink','Delink',delinking,'Delete all photos of this DC'):'<span class="pchip gone"><i class="ti ti-circle-check"></i>Delinked</span>'}</td></tr>`}).join(''))}
 async function delink(ids){
   if(delinking||!ids.length)return;
-  if(!confirm('Delete '+ids.length+' photo'+(ids.length>1?'s':'')+' from Drive? The DC record stays in the sheet.'))return;
   delinking=true;render();let ok=0,bad=0;
   try{for(let i=0;i<ids.length;i+=40){const j=await AP2Api.post('dcDelink',{fileIds:ids.slice(i,i+40)});
       if(j.success!==true)throw new Error(j.error||j.msg||'The server did not confirm');
@@ -860,12 +878,11 @@ async function delink(ids){
     picked.clear();showToast(ok+' photo(s) delinked'+(bad?' · '+bad+' could not be deleted':''),bad?'error':'success')}
   catch(e){showToast((ok?ok+' delinked, then stopped: ':'Not delinked: ')+AP2Api.errText(e.message),'error')}
   delinking=false;render();Feed.read().catch(()=>{})}
-document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let b;
-  if((b=t('[data-dl1]')))delink([b.dataset.dl1]);
-  else if((b=t('[data-dlrow]'))){const r=recs.find(x=>x.id===b.dataset.dlrow);if(r)delink(pics(r))}
-  else if(t('[data-dlsel]'))delink(delList().filter(r=>picked.has(r.id)).flatMap(pics));
-  else if(t('[data-dlall]'))delink(delList().flatMap(pics))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return disarm();
+  const[k,v]=b.dataset.del.split(':'),r=k==='row'&&recs.find(x=>x.id===v);
+  tapDel(b.dataset.del,k==='one'?[v]:k==='row'?(r?pics(r):[]):delList().filter(x=>k==='all'||picked.has(x.id)).flatMap(pics))});
 document.addEventListener('change',e=>{const d=e.target.dataset||{};
+  if(d.pick||'pickall' in d)armed=null;
   if(d.pick){e.target.checked?picked.add(d.pick):picked.delete(d.pick);render()}
   else if('pickall' in d){const on=e.target.checked;delList().forEach(r=>on&&pics(r).length?picked.add(r.id):picked.delete(r.id));render()}});
 function setTab(t){tab=t;render();if(t==='in'&&!ciRec()&&!isPhone&&!isTab)setTimeout(()=>{if(tab==='in'&&!Scan.active)$('in-dc').focus()},40)}
