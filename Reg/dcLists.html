@@ -530,20 +530,19 @@ const J=s=>{try{return JSON.parse(s)||[]}catch(e){return[]}};
 const mapRow=a=>({id:String(a[0]),dc:String(a[1]||''),hosp:String(a[2]||''),doc:String(a[3]||''),recvBy:String(a[4]||''),exp:String(a[5]||''),note:String(a[6]||''),
   status:/^checked.?in$/i.test(String(a[7]))?'Checked In':'Checked Out',outOn:String(a[8]||''),outBy:String(a[9]||''),dcPh:String(a[10]||''),itPh:String(a[11]||''),atts:Array.isArray(a[12])?a[12]:J(a[12]),
   retBy:String(a[13]||''),inOn:String(a[14]||''),inBy:String(a[15]||''),updOn:String(a[16]||''),updBy:String(a[17]||''),retNote:String(a[18]||''),retDc:String(a[19]||''),retIt:String(a[20]||'')});
-/* ── PROTOTYPE STORE: rows live in localStorage in the exact sheet-row shape, so the backend can be plugged in later ── */
-const LSK='cio_proto_rows_v1',DEMO_USER='Demo User';
-const IDBN='cio_proto',ST='kv';   // IndexedDB — full-quality photos do not fit in localStorage
-const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open(IDBN,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-async function lsRows(){try{const d=await idb();return await new Promise(res=>{const q=d.transaction(ST).objectStore(ST).get('rows');q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){return[]}}
-async function lsSave(rows){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(ST,'readwrite');t.objectStore(ST).put(rows,'rows');t.oncomplete=res;t.onerror=()=>rej(new Error('Browser storage full — press the bin icon to reset demo data'))})}
-const Feed={async read(){recs=(await lsRows()).map(mapRow);loaded=true;render()},refreshFromServer(){return this.read()}};
-async function post(a,p){const rows=await lsRows(),now=new Date().toISOString();
-  if(a==='addCheckOut'){const r=p.record,k=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
-    if(rows.some(x=>k(x[1])===k(r.dc)&&x[7]==='Checked Out'))throw new Error('DC '+r.dc+' is already checked out');
-    rows.push([r.id,r.dc,r.hospital,r.doctor,r.receivedBy,r.expectedReturn,r.notes,'Checked Out',now,DEMO_USER,r.dcPhoto,r.itemPhoto,'[]','','','',now,DEMO_USER,'','','']);await lsSave(rows);return{ok:true}}
-  if(a==='checkInItem'){const x=rows.find(y=>String(y[0])===String(p.id));if(!x)throw new Error('Record not found');if(x[7]!=='Checked Out')throw new Error('Already checked in');if(!p.returnedBy||!p.dcPhoto||!p.itemPhoto)throw new Error('Returned By and both photos are required');
-    x[7]='Checked In';x[13]=p.returnedBy;x[14]=now;x[15]=DEMO_USER;x[16]=now;x[17]=DEMO_USER;x[18]=p.notes||'';x[19]=p.dcPhoto;x[20]=p.itemPhoto;await lsSave(rows);return{ok:true}}   // same row; photos untouched
-  throw new Error('Unknown action')}
+/* ── SHEET BACKEND — rows: [ID No,DC No,Status,Entity,Name,Person,DC Photo,Item Photo,Notes,Expected Return,Updated By,Date/Time] ── */
+const phUrl=u=>{const m=String(u||'').match(/\/d\/([\w-]+)/);return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w2000':String(u||'')};
+/* joins the check-out and check-in rows of one ID No into the 21-column shape mapRow() reads */
+function joinRows(rows){const m=new Map();
+  rows.forEach(r=>{const id=String(r[0]),o=m.get(id)||{};o[r[2]==='Checked In'?'in':'out']=r;m.set(id,o)});
+  return [...m.entries()].filter(([,o])=>o.out).map(([id,o])=>{const a=o.out,b=o.in,type=String(a[3]),name=String(a[4]),both=type.includes('|'),p=name.split(' | ');
+    const h=both?p[0]:type==='Hospital'?name:'',d=both?p.slice(1).join(' | '):type==='Doctor'?name:'',u=b||a;
+    return [id,a[1],h,d,a[5],a[9],a[8],b?'Checked In':'Checked Out',a[11],a[10],phUrl(a[6]),phUrl(a[7]),[],
+      b?b[5]:'',b?b[11]:'',b?b[10]:'',u[11],u[10],b?b[8]:'',b?phUrl(b[6]):'',b?phUrl(b[7]):'']})}
+const Feed={async read(){const j=await AP2Api.get('dcList');recs=joinRows(j.rows||[]).map(mapRow);loaded=true;render()},refreshFromServer(){return this.read()}};
+async function post(a,p){
+  const action={addCheckOut:'dcCheckOut',checkInItem:'dcCheckIn'}[a];if(!action)throw new Error('Unknown action');
+  try{return await AP2Api.post(action,p)}catch(e){throw new Error(AP2Api.errText(e.message))}}
 const active=()=>recs.filter(r=>r.status==='Checked Out'),done=()=>recs.filter(r=>r.status==='Checked In');
 const isLate=r=>r.status==='Checked Out'&&r.exp&&new Date(r.exp)<new Date();
 const findActive=dc=>active().find(r=>norm(r.dc)===norm(dc));
@@ -807,7 +806,8 @@ setInterval(()=>{if(expH&&!expMan)drawExp()},60000);
 cache.start();
 drawShots();render();
 Feed.read().catch(e=>showToast('Could not load records: '+e.message,'error'));
-setInterval(()=>{Feed.read().catch(()=>{})},15000);
+setInterval(()=>{Feed.read().catch(()=>{})},60000);
+AP2Api.onSession(()=>Feed.read().catch(()=>{}));
 </script>
 </body>
 </html>
