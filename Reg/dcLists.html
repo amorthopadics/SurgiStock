@@ -360,7 +360,7 @@ html:has(.scan.open),html:has(.scan.open) body{overflow:hidden}
 .scan .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}.scan .btn:hover{background:rgba(255,255,255,.2);color:#fff}
 .scan .btn.on{background:#e3b341;border-color:#e3b341;color:#000}
 .scan .btn.x{background:#c62828;border-color:#e5484d}
-.seg.sub{margin-top:8px}#seg-d,#timew{display:none}#timew{margin-top:8px;max-width:420px}#timew i{color:var(--red);font-style:normal}
+.dl{display:inline-flex;gap:2px;margin:2px 8px 2px 0}.seg.sub{margin-top:8px}#seg-d,#timew{display:none}#timew{margin-top:8px;max-width:420px}#timew i{color:var(--red);font-style:normal}
 .pvfs .pvsh,.pvfs .pvsh:hover{background:#25d366;border-color:#25d366;color:#04230f;font-weight:700}.pvfs .pvsh:disabled{opacity:.5}
 </style>
 <!-- same shared cache layer as Bills (Master-sheet cache → Hospital / Doctor lists) -->
@@ -455,6 +455,7 @@ html:has(.scan.open),html:has(.scan.open) body{overflow:hidden}
   <div id="p-act" style="display:none"></div>
   <div id="p-done" style="display:none"></div>
   <div id="p-sum" style="display:none"></div>
+  <div id="p-del" style="display:none"></div>
 </div>
 
 <!-- Barcode scanner (camera) -->
@@ -531,7 +532,7 @@ const cache=AP2Cache.create({indicator:'cache-ind',toast:(m,t)=>showToast(m,t),
 
 /* ═══ DATA — single sheet "CheckInOut", one row per DC for its whole life (inOut single-sheet logic).
    row = [ID,DC No,Hospital,Doctor,Received By,Expected Return,Notes,Status,Checked Out On,Checked Out By,DC Photo,Item Photo,Attachments(JSON),Returned By,Checked In On,Checked In By,Updated On,Updated By] */
-let recs=[],tab='out',q={act:'',done:''},loaded=false;
+let recs=[],tab='out',q={act:'',done:'',del:''},loaded=false;
 const J=s=>{try{return JSON.parse(s)||[]}catch(e){return[]}};
 const mapRow=a=>({id:String(a[0]),dc:String(a[1]||''),hosp:String(a[2]||''),doc:String(a[3]||''),recvBy:String(a[4]||''),exp:String(a[5]||''),note:String(a[6]||''),
   status:/^checked.?in$/i.test(String(a[7]))?'Checked In':'Checked Out',outOn:String(a[8]||''),outBy:String(a[9]||''),dcPh:String(a[10]||''),itPh:String(a[11]||''),atts:Array.isArray(a[12])?a[12]:J(a[12]),
@@ -636,7 +637,7 @@ $('pv-zi').onclick=()=>zBy(1.4);$('pv-zo').onclick=()=>zBy(1/1.4);$('pv-zf').onc
   document.addEventListener('keydown',e=>{if(!$('ov-pv').classList.contains('open'))return;const k=e.key,many=pv.items.length>1;
     if(k==='Escape')closePv();else if(k==='ArrowLeft'&&many)$('pv-p').click();else if(k==='ArrowRight'&&many)$('pv-n2').click();else if(k==='+'||k==='=')zBy(1.4);else if(k==='-')zBy(1/1.4);else if(k==='0')zReset()});
   window.addEventListener('resize',()=>{zClamp();zApply()})})();
-const media=r=>[r.dcPh&&{label:'Check-Out DC Photo',src:r.dcPh},r.itPh&&{label:'Check-Out Item Photo',src:r.itPh},r.retDc&&{label:'Check-In DC Photo',src:r.retDc},r.retIt&&{label:'Check-In Item Photo',src:r.retIt},...r.atts.map(a=>({label:a.n||a.name||'File',src:a.u||a.url,pdf:/pdf/i.test(a.m||a.mime||'')}))].filter(x=>x&&x.src);
+const media=r=>[r.dcPh&&{label:'Check-Out DC Photo',src:r.dcPh},r.itPh&&{label:'Check-Out Item Photo',src:r.itPh},r.retDc&&{label:'Check-In DC Photo',src:r.retDc},r.retIt&&{label:'Check-In Item Photo',src:r.retIt},...r.atts.map(a=>({label:a.n||a.name||'File',src:a.u||a.url,pdf:/pdf/i.test(a.m||a.mime||'')}))].filter(x=>x&&x.src&&x.src!=='Delinked');
 function pvRec(id){const r=recs.find(x=>x.id===id);if(!r)return;const m=media(r);if(!m.length)return showToast('No photos or files saved','error');openPv('DC '+r.dc,m,0,r.id)}
 
 /* ═══ BARCODE SCANNER — live camera (native BarcodeDetector where the browser has it, ZXing otherwise) + still-photo fallback ═══ */
@@ -777,7 +778,7 @@ const startScanIn=()=>Scan.open({title:'Scan DC to check in',cb:ciLoad});
 function drawSteps(){const e=$('in-steps');if(!e)return;const r=ciRec(),ready=!!(r&&$('in-by').value.trim()&&shots.rdc&&shots.rit),S=r?['done',ready?'done':'on',ready?'on':'']:['on','',''];
   e.innerHTML=[['Scan DC'],['Review details'],['Confirm return']].map(([l],i)=>`<div class="step ${S[i]}"><b>${S[i]==='done'?'<i class="ti ti-check"></i>':i+1}</b><span>${l}</span></div>`).join('')}
 const kv=(ic,l,v,w)=>`<div class="kvi${w?' w':''}"><i class="ti ${ic}"></i><div><small>${l}</small><span class="v">${v||'<span class="dim">—</span>'}</span></div></div>`;
-const thumb=(r,f,l)=>r[f]?`<button type="button" class="thumb" data-ph="${esc(r.id)}:${f}" title="${l}"><img src="${r[f]}" alt="${l}"/><span>${l}</span></button>`:'';
+const thumb=(r,f,l)=>r[f]&&r[f]!=='Delinked'?`<button type="button" class="thumb" data-ph="${esc(r.id)}:${f}" title="${l}"><img src="${r[f]}" alt="${l}"/><span>${l}</span></button>`:'';
 function drawIn(){
   if(!$('p-in'))return;
   const r=ciRec();
@@ -812,7 +813,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');i
 
 /* ═══ LISTINGS + PIVOT ═══ */
 const mm=(r,s)=>String(s||'').toLowerCase().split(/\s+/).filter(Boolean).every(w=>[r.dc,r.hosp,r.doc,r.recvBy,r.retBy,r.note].join(' ').toLowerCase().includes(w));
-const phb=(r,f,l,ic)=>r[f]?`<button class="btn sm ico" data-ph="${esc(r.id)}:${f}" title="${l}" aria-label="${l}"><i class="ti ${ic}"></i></button>`:'';
+const phb=(r,f,l,ic)=>r[f]==='Delinked'?`<span class="dim" title="${l} deleted"><i class="ti ti-unlink"></i> Delinked</span> `:r[f]?`<button class="btn sm ico" data-ph="${esc(r.id)}:${f}" title="${l}" aria-label="${l}"><i class="ti ${ic}"></i></button>`:'';
 const outPh=r=>'<span class="nw">'+phb(r,'dcPh','Check-Out DC photo','ti-file-invoice')+phb(r,'itPh','Check-Out Item photo','ti-package')+'</span>';
 const inPh=r=>'<span class="nw">'+phb(r,'retDc','Check-In DC photo','ti-file-invoice')+phb(r,'retIt','Check-In Item photo','ti-package')+'</span>';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const[id,f]=b.dataset.ph.split(':'),r=recs.find(x=>x.id===id);if(!r||!r[f])return;
@@ -836,13 +837,44 @@ function rSum(){const m=new Map();recs.forEach(r=>{const k=r.hosp||'—',o=m.get
    tbl('<th>Hospital</th><th class="n">Check-Out</th><th class="n">Check-In</th><th class="n">Still Out</th><th class="n">Overdue</th>',
    L.map(o=>`<tr><td>${esc(o.h)}</td><td class="n">${o.out}</td><td class="n">${o.inn}</td><td class="n">${o.act?`<span class="badge b-out">${o.act}</span>`:0}</td><td class="n">${o.late?`<span class="badge b-late">${o.late}</span>`:0}</td></tr>`).join(''),
    L.length?`<tfoot><tr><td>Total</td><td class="n">${T.out}</td><td class="n">${T.inn}</td><td class="n">${T.act}</td><td class="n">${T.late}</td></tr></tfoot>`:'')}
+/* ═══ DELINK — photos of DCs returned 30+ days ago can be deleted from Drive; the record stays. The server checks Edit/Delete access on each delete. ═══ */
+const PHF=[['dcPh','Out DC'],['itPh','Out item'],['retDc','In DC'],['retIt','In item']];
+const oldDone=()=>done().filter(r=>!r.pending&&Date.now()-new Date(r.inOn)>=30*864e5);
+const fileId=u=>(/[?&]id=([\w-]+)/.exec(u)||[])[1];
+const pics=r=>PHF.map(([f])=>fileId(r[f])).filter(Boolean);
+const picked=new Set();let delinking=false;
+const delList=()=>oldDone().filter(r=>mm(r,q.del)).sort((a,b)=>a.inOn.localeCompare(b.inOn));
+function rDel(){const L=delList(),sel=L.filter(r=>picked.has(r.id)&&pics(r).length),nAll=L.reduce((n,r)=>n+pics(r).length,0),nSel=sel.reduce((n,r)=>n+pics(r).length,0),off=c=>c&&!delinking?'':'disabled';
+  const cell=r=>PHF.map(([f,l])=>r[f]==='Delinked'?`<span class="dim dl"><i class="ti ti-unlink"></i> ${l} delinked</span>`:fileId(r[f])?`<span class="dl nw"><button class="btn sm keep" data-ph="${esc(r.id)}:${f}" title="View">${l}</button><button class="btn sm ico" data-dl1="${fileId(r[f])}" title="Delete this photo" aria-label="Delete ${l} photo" ${off(1)}><i class="ti ti-trash"></i></button></span>`:'').join('');
+  return `<div class="bar"><input data-q="del" value="${esc(q.del)}" placeholder="Search DC, hospital, doctor, person…"/><button type="button" class="btn sm keep" data-dlsel ${off(nSel)}><i class="ti ti-unlink"></i> ${delinking?'Deleting…':'Delink selected ('+nSel+')'}</button><button type="button" class="btn sm keep" data-dlall ${off(nAll)}><i class="ti ti-trash"></i> Delink all (${nAll})</button><span class="sp"></span><span class="dim">Returned 30+ days ago · ${L.length} item(s)</span></div>`+
+   tbl('<th><input type="checkbox" data-pickall aria-label="Select all"/></th><th>DC</th><th>Hospital</th><th>Doctor</th><th>In On</th><th>Photos</th><th></th>',
+   L.map(r=>{const n=pics(r).length;return `<tr><td>${n?`<input type="checkbox" data-pick="${esc(r.id)}" aria-label="Select DC ${esc(r.dc)}" ${picked.has(r.id)?'checked':''}/>`:''}</td><td class="mono">${esc(r.dc)}</td><td>${esc(r.hosp)||'<span class="dim">—</span>'}</td><td>${esc(r.doc)||'<span class="dim">—</span>'}</td><td>${fmt(r.inOn)}</td><td>${cell(r)}</td><td>${n?`<button class="btn sm keep" data-dlrow="${esc(r.id)}" ${off(1)}><i class="ti ti-unlink"></i> Delink</button>`:'<span class="badge b-out">Delinked</span>'}</td></tr>`}).join(''))}
+async function delink(ids){
+  if(delinking||!ids.length)return;
+  if(!confirm('Delete '+ids.length+' photo'+(ids.length>1?'s':'')+' from Drive? The DC record stays in the sheet.'))return;
+  delinking=true;render();let ok=0,bad=0;
+  try{for(let i=0;i<ids.length;i+=40){const j=await AP2Api.post('dcDelink',{fileIds:ids.slice(i,i+40)});
+      if(j.success!==true)throw new Error(j.error||j.msg||'The server did not confirm');
+      const gone=new Set(j.done);ok+=gone.size;bad+=(j.failed||[]).length;
+      [server,recs].forEach(L=>L.forEach(r=>PHF.forEach(([f])=>{if(gone.has(fileId(r[f])))r[f]='Delinked'})));FILES.clear();render()}
+    picked.clear();showToast(ok+' photo(s) delinked'+(bad?' · '+bad+' could not be deleted':''),bad?'error':'success')}
+  catch(e){showToast((ok?ok+' delinked, then stopped: ':'Not delinked: ')+AP2Api.errText(e.message),'error')}
+  delinking=false;render();Feed.read().catch(()=>{})}
+document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let b;
+  if((b=t('[data-dl1]')))delink([b.dataset.dl1]);
+  else if((b=t('[data-dlrow]'))){const r=recs.find(x=>x.id===b.dataset.dlrow);if(r)delink(pics(r))}
+  else if(t('[data-dlsel]'))delink(delList().filter(r=>picked.has(r.id)).flatMap(pics));
+  else if(t('[data-dlall]'))delink(delList().flatMap(pics))});
+document.addEventListener('change',e=>{const d=e.target.dataset||{};
+  if(d.pick){e.target.checked?picked.add(d.pick):picked.delete(d.pick);render()}
+  else if('pickall' in d){const on=e.target.checked;delList().forEach(r=>on&&pics(r).length?picked.add(r.id):picked.delete(r.id));render()}});
 function setTab(t){tab=t;render();if(t==='in'&&!ciRec()&&!isPhone&&!isTab)setTimeout(()=>{if(tab==='in'&&!Scan.active)$('in-dc').focus()},40)}
 function render(){
-  $('tabs').innerHTML=[['out','ti-logout','Check-Out',''],['in','ti-scan','Check-In',''],['act','ti-clock','Still Out',active().length],['done','ti-circle-check','Returned',done().length],['sum','ti-table','Summary','']]
+  $('tabs').innerHTML=[['out','ti-logout','Check-Out',''],['in','ti-scan','Check-In',''],['act','ti-clock','Still Out',active().length],['done','ti-circle-check','Returned',done().length],['sum','ti-table','Summary',''],['del','ti-unlink','Delink',oldDone().filter(r=>pics(r).length).length]]
     .map(([k,i,l,n])=>`<button class="tab-btn${tab===k?' active':''}" data-t="${k}" title="${l}"><i class="ti ${i}"></i><span>${l}${n!==''?` <b>${n}</b>`:''}</span></button>`).join('');
-  ['out','in','act','done','sum'].forEach(k=>$('p-'+k).style.display=tab===k?'':'none');drawIn();dcHint();
+  ['out','in','act','done','sum','del'].forEach(k=>$('p-'+k).style.display=tab===k?'':'none');drawIn();dcHint();
   {const a=$('tabs').querySelector('.active');if(a)requestAnimationFrame(()=>a.scrollIntoView({inline:'nearest',block:'nearest'}))}
-  if(tab==='act')$('p-act').innerHTML=rActive();else if(tab==='done')$('p-done').innerHTML=rDone();else if(tab==='sum')$('p-sum').innerHTML=rSum();
+  if(tab==='act')$('p-act').innerHTML=rActive();else if(tab==='done')$('p-done').innerHTML=rDone();else if(tab==='sum')$('p-sum').innerHTML=rSum();else if(tab==='del')$('p-del').innerHTML=rDel();
   const f=document.activeElement;if(f&&f.dataset&&f.dataset.q){f.setSelectionRange(f.value.length,f.value.length)}}
 $('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t)setTab(t.dataset.t)};
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.q;if(!k)return;q[k]=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('[data-q="'+k+'"]');if(n){n.focus();n.setSelectionRange(pos,pos)}});
