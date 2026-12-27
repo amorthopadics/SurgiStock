@@ -46,7 +46,7 @@
      Once every page loads api.js, delete the fallback string below. */
   const API_BASE = (window.AP2Api && window.AP2Api.ENDPOINT)
     || (console.warn('[DataLayer] shared/api.js not loaded on this page — using built-in fallback endpoint'),
-        'https://script.google.com/macros/s/AKfycbwG80YnBmEdN7xSQshu9fYBypWd3Xzo7ekKWkOU_Wl2m-Iv07YyAzKXCgPEL7EG-07j/exec');
+        'https://script.google.com/macros/s/AKfycbyGQDUYSgKM_wYTGUjIYQVBtDIDP-GsTIlC7RrNlGvxuagmrIFd0WjaJZSNUhJookYOWw/exec');
         // 'https://script.google.com/macros/s/AKfycbwCnVKZkbWPLa-3YK0x_HiCI_IpINs5A1pfumst72EIpId6NAbbtlI1F4E8MA8T5XlHhQ/exec');
         
    
