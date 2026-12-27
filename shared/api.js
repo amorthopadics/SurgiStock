@@ -22,7 +22,7 @@
   if (global.AP2Api) return;
 
   // const ENDPOINT = 'https://script.google.com/macros/s/AKfycby1xzH0SFAhpN5DjoIquBP2XRYJBkLVjjf3xZ3xdgJ_lAMAkbK2Su3JJWvafM3YrsH3/exec';
-  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwG80YnBmEdN7xSQshu9fYBypWd3Xzo7ekKWkOU_Wl2m-Iv07YyAzKXCgPEL7EG-07j/exec';
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyGQDUYSgKM_wYTGUjIYQVBtDIDP-GsTIlC7RrNlGvxuagmrIFd0WjaJZSNUhJookYOWw/exec';
 
   /* ── session: same lookup order every module used before ── */
   let SES = null;
